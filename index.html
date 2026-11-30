@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="K.G.B">
+<meta name="description" content="통합지원실 생활 속 돈 계산 연습 웹앱 - Oseong Vibe Coding EduHub">
+<title>머니 스텝 | 생활 속 돈 계산 연습 - Oseong Vibe Coding EduHub</title>
+<!--
+  ============================================================
+  머니 스텝 (Money Step) v0.2 — 구간 ① 골격 + 실물 화폐 이미지
+  Oseong Vibe Coding EduHub  <OVH/>   Developed by K.G.B
+  다섯 별, 하나의 코드 / Five Stars. One Code.
+  ------------------------------------------------------------
+  [스택] 패턴 A: 단일 HTML + GitHub Pages
+   - 학생 개인정보를 다루지 않으므로 서버·로그인 없이 동작합니다.
+   - 별 스티커·교사 설정은 기기 안(localStorage)에만 저장합니다.
+   - 외부 폰트·라이브러리 없이 HTML 한 파일로 완결됩니다.
+     (학교망에서 CDN이 막혀도 화면이 깨지지 않게 하기 위함)
+   - v0.2: images/ 폴더의 한국은행 견본 이미지(72dpi, '보기' 표시)를 사용.
+     이미지를 못 불러오면 자동으로 그림(SVG)으로 대신 보여 줍니다.
+  ============================================================
+-->
+<style>
+  /* ---------- 1. 브랜드 토큰 ---------- */
+  :root{
+    --indigo:#4F46E5; --purple:#7C3AED; --gold:#F59E0B; --cyan:#06B6D4;
+    --midnight:#0F0B2E; --cloud:#EEF2FF; --white:#FFFFFF;
+    --text:#1E1B3A; --muted:#5B5876; --ok:#16A34A;
+    --radius:20px;
+    --tap:64px;               /* 터치 영역: 지침 44px보다 크게(운동 조절이 어려운 학생 고려) */
+    --font: "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    --mono: "JetBrains Mono",ui-monospace,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:var(--font); color:var(--text); background:var(--cloud);
+    font-size:18px; line-height:1.5; -webkit-text-size-adjust:100%;
+  }
+  button{font-family:inherit; font-size:inherit; cursor:pointer}
+  button:focus-visible{outline:4px solid var(--gold); outline-offset:3px}
+
+  /* ---------- 2. 레이아웃 (모바일 우선 → 768 → 1280) ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:10;
+    display:flex; align-items:center; gap:12px;
+    padding:10px 16px; background:var(--midnight); color:var(--white);
+  }
+  .brand{font-family:var(--mono); font-weight:700; color:var(--gold); font-size:15px}
+  .topbar h1{margin:0; font-size:20px; flex:1}
+  .icon-btn{
+    min-width:var(--tap); min-height:48px; border:0; border-radius:14px;
+    background:rgba(255,255,255,.12); color:var(--white); font-size:18px; padding:0 14px;
+  }
+  main{max-width:960px; margin:0 auto; padding:20px 16px 40px}
+
+  /* ---------- 3. 홈: 레벨 카드 그리드 ---------- */
+  .hello{background:var(--white); border-radius:var(--radius); padding:18px 20px; margin-bottom:18px;
+    display:flex; align-items:center; gap:14px; box-shadow:0 2px 8px rgba(79,70,229,.08)}
+  .hello p{margin:0; font-size:20px; font-weight:700; flex:1}
+  .level-grid{display:grid; grid-template-columns:1fr; gap:14px}
+  .level-card{
+    display:flex; align-items:center; gap:16px; text-align:left; width:100%;
+    min-height:110px; padding:16px 18px; border:3px solid transparent; border-radius:var(--radius);
+    background:var(--white); box-shadow:0 2px 8px rgba(79,70,229,.10);
+    transition:transform .15s ease;   /* transform만 애니메이션 → 구형 기기에서도 부드럽게 */
+  }
+  .level-card:active{transform:scale(.97)}
+  .level-card .emoji{font-size:48px; line-height:1}
+  .level-card .no{display:inline-block; font-size:14px; font-weight:700; color:var(--white);
+    background:var(--indigo); border-radius:999px; padding:2px 10px}
+  .level-card h2{margin:4px 0 2px; font-size:22px}
+  .level-card .desc{margin:0; color:var(--muted); font-size:16px}
+  .level-card .stars{margin-left:auto; font-size:18px; color:var(--gold); font-weight:700; white-space:nowrap}
+  .badge-soon{display:inline-block; margin-left:6px; font-size:13px; color:var(--muted);
+    background:var(--cloud); border-radius:999px; padding:2px 8px}
+
+  @media (min-width:768px){ .level-grid{grid-template-columns:1fr 1fr} }
+  @media (min-width:1280px){ main{max-width:1100px} .level-grid{grid-template-columns:1fr 1fr 1fr} }
+
+  /* ---------- 4. 레벨 화면 공통 ---------- */
+  .panel{background:var(--white); border-radius:var(--radius); padding:20px; box-shadow:0 2px 8px rgba(79,70,229,.08)}
+  .question{display:flex; align-items:center; gap:12px; margin:0 0 16px}
+  .question p{margin:0; font-size:22px; font-weight:700; flex:1}
+  .speak-btn{min-width:var(--tap); min-height:var(--tap); border:0; border-radius:50%;
+    background:var(--gold); color:var(--midnight); font-size:28px}
+
+  /* 돈 고르기 영역: 누르기(터치) 방식이 기본.
+     드래그는 휴대폰·운동 조절 어려움에서 실패율이 높아 쓰지 않습니다. */
+  .money-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+  @media (min-width:768px){ .money-grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  .money-btn{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    min-height:140px; padding:12px; border:3px solid #E0E7FF; border-radius:18px; background:#FAFAFF;
+    transition:transform .15s ease;
+  }
+  .money-btn:active{transform:scale(.95)}
+  .money-btn.picked{border-color:var(--gold); background:#FFFBEB}
+  .money-btn .label{font-size:18px; font-weight:700}
+  .money-btn{background:#FFFFFF; min-width:0}  /* min-width:0 → 좁은 휴대폰에서 칸 밖으로 넘치지 않게 */  /* 동전 사진의 흰 배경과 자연스럽게 이어지게 */
+
+  /* 실물 화폐 이미지: 화면 폭보다 커지지 않게 */
+  .money-img{display:inline-block; max-width:100%}
+  .money-img img, .money-img svg{display:block; width:100%; height:auto}
+  .money-img.bill img{border-radius:4px; box-shadow:0 2px 6px rgba(0,0,0,.18)}
+  .flip-btn{
+    min-height:56px; padding:0 22px; margin-top:12px; border:0; border-radius:999px;
+    background:var(--indigo); color:var(--white); font-size:18px; font-weight:700;
+  }
+  .side-tag{display:inline-block; margin-top:6px; font-size:15px; color:var(--muted)}
+  .money-btn svg{max-width:100%; height:auto}
+
+  .big-view{text-align:center; padding:18px 10px 8px; min-height:170px}
+  .big-view .label{font-size:32px; font-weight:800; margin-top:8px}
+
+  .placeholder{text-align:center; padding:40px 10px; color:var(--muted)}
+  .placeholder .emoji{font-size:64px}
+
+  /* ---------- 5. 알림(토스트) ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px);
+    background:var(--midnight); color:var(--white); padding:12px 20px; border-radius:14px;
+    font-size:17px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:90vw;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  footer{text-align:center; color:var(--muted); font-size:13px; padding:10px 16px 30px}
+  footer .brand{color:var(--indigo)}
+
+  /* 움직임을 줄이도록 설정한 기기 배려 */
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important} }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand">&lt;OVH/&gt;</span>
+  <h1 id="topTitle">머니 스텝</h1>
+  <button class="icon-btn" data-action="toggle-tts" id="ttsBtn" aria-label="읽어주기 켜기 끄기">🔊 켜짐</button>
+</header>
+
+<main id="app" aria-live="polite"></main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<footer>
+  <span class="brand">&lt;OVH/&gt;</span> Oseong Vibe Coding EduHub · 다섯 별, 하나의 코드<br>
+  Developed by <strong>K.G.B</strong> · 화폐 이미지: 한국은행 견본('보기' 표시) · 실제 돈이 아니에요
+</footer>
+
+<script>
+/* ============================================================
+   [A] 데이터 — 화폐 · 레벨 · 가게 메뉴
+   ------------------------------------------------------------
+   실제 지폐 사진 대신 색+숫자로 구별되는 단순한 그림을 씁니다.
+   (한국은행 화폐 도안 이용 기준 준수 + 학생이 구별하기 더 쉬움)
+   ============================================================ */
+// mm: 실물 크기 (동전=지름, 지폐=가로 길이 / 지폐 세로는 모두 68mm)
+// size·fill·rim·ink: 이미지를 못 불러올 때 쓰는 예비 그림(SVG)용 값
+const MONEY = [
+  { value:10,    type:'coin', mm:18.0, size:64, fill:'#C98A4B', rim:'#8A5A2B' },
+  { value:50,    type:'coin', mm:21.6, size:70, fill:'#E5E7EB', rim:'#9CA3AF' },
+  { value:100,   type:'coin', mm:24.0, size:76, fill:'#CBD5E1', rim:'#64748B' },
+  { value:500,   type:'coin', mm:26.5, size:88, fill:'#F1F5F9', rim:'#475569' },
+  { value:1000,  type:'bill', mm:136,  fill:'#93C5FD', ink:'#1E3A8A' },
+  { value:5000,  type:'bill', mm:142,  fill:'#FDBA74', ink:'#7C2D12' },
+  { value:10000, type:'bill', mm:148,  fill:'#86EFAC', ink:'#14532D' },
+  { value:50000, type:'bill', mm:154,  fill:'#FDE047', ink:'#713F12' }
+];
+
+// 화면 크기 환산: 1mm당 몇 픽셀로 그릴지
+// 동전과 지폐를 같은 비율로 그리면 10원이 18px로 너무 작아져서,
+// "동전끼리", "지폐끼리"의 크기 순서만 실물대로 지키도록 비율을 따로 둡니다.
+const PX_PER_MM = { coin: 4.0, bill: 1.0 };
+
+// 6개 레벨 — 범용성: 어떤 가게·어떤 금액에도 같은 레벨 구조가 적용됩니다.
+const LEVELS = [
+  { id:1, emoji:'🪙', title:'돈 알아보기',   desc:'동전과 지폐를 구별해요',        ready:true  },
+  { id:2, emoji:'🧮', title:'돈 세기',       desc:'모인 돈이 얼마인지 세어요',      ready:false },
+  { id:3, emoji:'👛', title:'같은 돈 만들기', desc:'말한 만큼 돈을 꺼내요',          ready:false },
+  { id:4, emoji:'🍜', title:'가게 놀이',     desc:'고르고, 더하고, 돈을 내요',      ready:false },
+  { id:5, emoji:'💵', title:'거스름돈 받기', desc:'큰돈을 내고 남은 돈을 받아요',    ready:false },
+  { id:6, emoji:'🖥️', title:'키오스크 주문', desc:'화면을 눌러 혼자 주문해요',       ready:false }
+];
+
+// 가게 5곳 — 가격은 예시이며, 구간 ③에서 교사가 직접 고칠 수 있게 합니다.
+const SHOPS = [
+  { id:'snack', emoji:'🍢', name:'분식집', items:[
+    {e:'🌶️',n:'떡볶이',p:3500},{e:'🍙',n:'김밥',p:3000},{e:'🍢',n:'어묵',p:1000},
+    {e:'🍤',n:'튀김',p:2500},{e:'🍜',n:'라면',p:4500},{e:'🌭',n:'순대',p:4000}]},
+  { id:'cvs', emoji:'🏪', name:'편의점', items:[
+    {e:'🍙',n:'삼각김밥',p:1500},{e:'🍜',n:'컵라면',p:1300},{e:'🥛',n:'우유',p:1500},
+    {e:'🍌',n:'바나나우유',p:1800},{e:'🍪',n:'과자',p:1700},{e:'🍦',n:'아이스크림',p:1200}]},
+  { id:'store', emoji:'🏫', name:'학교 매점', items:[
+    {e:'🍞',n:'빵',p:1200},{e:'🧃',n:'주스',p:1000},{e:'🍬',n:'젤리',p:800},
+    {e:'🍫',n:'초코우유',p:900},{e:'🥤',n:'이온음료',p:1500},{e:'🍘',n:'쌀과자',p:700}]},
+  { id:'cafe', emoji:'☕', name:'카페', items:[
+    {e:'🍫',n:'핫초코',p:3500},{e:'🍓',n:'딸기스무디',p:4500},{e:'🍋',n:'레몬에이드',p:4000},
+    {e:'🍪',n:'쿠키',p:2000},{e:'🧁',n:'머핀',p:3000},{e:'🧇',n:'와플',p:3500}]},
+  { id:'burger', emoji:'🍔', name:'햄버거 가게', kiosk:true, items:[
+    {e:'🍔',n:'햄버거',p:5500},{e:'🧀',n:'치즈버거',p:6000},{e:'🍟',n:'감자튀김',p:2000},
+    {e:'🥤',n:'콜라',p:1800},{e:'🍗',n:'치킨너겟',p:3000},{e:'🍦',n:'아이스크림콘',p:1000}]}
+];
+
+/* ============================================================
+   [B] 상태 — 앱 전체 상태를 객체 하나로 관리
+   (화면이 늘어나도 "지금 무엇을 보여줄지"를 한곳에서 판단하기 위함)
+   ============================================================ */
+const STORAGE_KEY = 'ovh_moneystep_v1';
+const DEFAULT_SETTINGS = {
+  tts: true,
+  enabledMoney: [10,50,100,500,1000,5000,10000,50000], // 구간 ③에서 교사 설정으로 조절
+  maxPrice: 10000
+};
+const STATE = {
+  screen: 'home',          // 'home' | 'level'
+  levelId: null,
+  picked: null,            // 레벨 1에서 지금 고른 돈
+  side: 'front',           // 크게 보기 화면의 앞면/뒷면
+  settings: { ...DEFAULT_SETTINGS },
+  stars: {}                // { 1: 3, 2: 0, ... } 레벨별 별 개수
+};
+
+function loadSaved(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const saved = JSON.parse(raw);
+    STATE.settings = { ...DEFAULT_SETTINGS, ...(saved.settings || {}) };
+    STATE.stars = saved.stars || {};
+  }catch(e){
+    // 시크릿 창·저장 공간 꽉 참 등: 저장 없이도 수업은 계속되게 합니다.
+    console.warn('저장된 기록을 불러오지 못했어요', e);
+  }
+}
+function save(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings:STATE.settings, stars:STATE.stars }));
+  }catch(e){
+    toast('이 기기에서는 기록이 저장되지 않아요. 연습은 계속할 수 있어요.');
+  }
+}
+
+/* ============================================================
+   [C] 도우미 함수 — 숫자 읽기 · 그림 · 읽어주기 · 알림
+   ============================================================ */
+// 3500 → "삼천오백". TTS가 숫자를 영어식으로 읽는 기기가 있어 한글로 바꿔 읽힙니다.
+function korNum(n){
+  if(n === 0) return '영';
+  const D = ['','일','이','삼','사','오','육','칠','팔','구'];
+  const U = ['','십','백','천'];
+  const B = ['','만','억'];
+  let out = '', bi = 0;
+  while(n > 0){
+    const chunk = n % 10000;
+    if(chunk > 0){
+      let s = '', c = chunk;
+      for(let i = 0; i < 4; i++){
+        const d = c % 10;
+        if(d > 0) s = ((d === 1 && i > 0) ? '' : D[d]) + U[i] + s; // "일천" 대신 "천"
+        c = Math.floor(c / 10);
+      }
+      if(bi === 1 && chunk === 1) s = '';                           // "일만" 대신 "만"
+      out = s + B[bi] + out;
+    }
+    n = Math.floor(n / 10000); bi++;
+  }
+  return out;
+}
+const won    = n => n.toLocaleString('ko-KR') + '원';   // 화면 표시용: 1,000원
+const wonSay = n => korNum(n) + ' 원';                  // 읽어주기용: 천 원
+
+// 사용자가 고칠 수 있는 글자(메뉴 이름 등)를 화면에 넣을 때 쓰는 안전장치
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// 화폐 그림(SVG). scale로 크기만 바꿔 여러 화면에서 재사용합니다.
+function moneySVG(m, scale = 1){
+  const label = m.value.toLocaleString('ko-KR');
+  if(m.type === 'coin'){
+    const s = Math.round(m.size * scale), r = 50;
+    return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="${r-2}" fill="${m.fill}" stroke="${m.rim}" stroke-width="5"/>
+      <circle cx="50" cy="50" r="${r-12}" fill="none" stroke="${m.rim}" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="50" y="58" text-anchor="middle" font-size="${label.length > 2 ? 26 : 30}" font-weight="800" fill="#1F2937">${label}</text>
+    </svg>`;
+  }
+  const w = Math.round(150 * scale), h = Math.round(72 * scale);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 150 72" aria-hidden="true">
+    <rect x="2" y="2" width="146" height="68" rx="8" fill="${m.fill}" stroke="${m.ink}" stroke-width="3"/>
+    <circle cx="118" cy="36" r="20" fill="none" stroke="${m.ink}" stroke-width="2" opacity=".35"/>
+    <text x="14" y="46" font-size="26" font-weight="800" fill="${m.ink}">${label}</text>
+    <text x="14" y="62" font-size="11" fill="${m.ink}" opacity=".8">원 · 연습용</text>
+  </svg>`;
+}
+
+// 실물 화폐 이미지 + 실패 시 예비 그림.
+// 모든 화면은 이 함수 하나로 돈을 그립니다(나중에 이미지를 바꿔도 여기만 고치면 됨).
+function moneyView(m, scale = 1, side = 'front'){
+  const w = Math.round(m.mm * PX_PER_MM[m.type] * scale);
+  const src = `images/${m.type}-${m.value}-${side}.jpg`;
+  // 좁은 화면에서 칸에 맞춰 줄어들 때도 크기 순서가 유지되도록,
+  // 가장 큰 돈(지폐 154mm, 동전 26.5mm) 대비 비율을 최대 폭으로 둡니다.
+  const maxPct = (m.mm / (m.type === 'coin' ? 26.5 : 154) * 100).toFixed(1);
+  return `<span class="money-img ${m.type}" style="width:${w}px; max-width:${maxPct}%" data-value="${m.value}" data-w="${w}">
+    <img src="${src}" alt="" width="${w}" decoding="async" onerror="moneyFallback(this)">
+  </span>`;
+}
+function moneyFallback(img){
+  // 파일이 없거나(폴더를 빼고 올림 등) 네트워크 오류일 때: 화면이 비지 않게 그림으로 교체
+  const box = img.parentElement;
+  const m = MONEY.find(x => x.value === Number(box.dataset.value));
+  const w = Number(box.dataset.w);
+  box.innerHTML = moneySVG(m, m.type === 'coin' ? w / m.size : w / 150);
+}
+
+// ---- 읽어주기(TTS): 브라우저 내장 기능이라 인터넷·API 키가 필요 없습니다 ----
+let koVoice = null;
+function pickVoice(){
+  if(!('speechSynthesis' in window)) return;
+  const voices = speechSynthesis.getVoices();
+  koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko')) || null;
+}
+if('speechSynthesis' in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice; // 목소리 목록은 늦게 도착하는 기기가 많음
+}
+function speak(text){
+  if(!STATE.settings.tts) return;
+  if(!('speechSynthesis' in window)){ toast('이 기기에서는 읽어주기를 쓸 수 없어요.'); return; }
+  try{
+    speechSynthesis.cancel();                   // 연달아 누르면 앞 말을 끊고 새로 읽기
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = 0.85;            // 조금 천천히
+    if(koVoice) u.voice = koVoice;
+    speechSynthesis.speak(u);
+  }catch(e){
+    toast('읽어주기에 문제가 생겼어요. 화면 글자를 함께 봐 주세요.');
+  }
+}
+
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ============================================================
+   [D] 렌더 함수 — 상태를 보고 화면을 그립니다
+   ============================================================ */
+const app = document.getElementById('app');
+
+function render(){
+  document.getElementById('ttsBtn').textContent = STATE.settings.tts ? '🔊 켜짐' : '🔇 꺼짐';
+  if(STATE.screen === 'home') renderHome();
+  else renderLevel();
+  window.scrollTo(0, 0);
+}
+
+function renderHome(){
+  document.getElementById('topTitle').textContent = '머니 스텝';
+  const cards = LEVELS.map(L => `
+    <button class="level-card" data-action="open-level" data-id="${L.id}"
+            aria-label="레벨 ${L.id} ${L.title}">
+      <span class="emoji" aria-hidden="true">${L.emoji}</span>
+      <span>
+        <span class="no">레벨 ${L.id}</span>${L.ready ? '' : '<span class="badge-soon">만드는 중</span>'}
+        <h2>${L.title}</h2>
+        <p class="desc">${L.desc}</p>
+      </span>
+      <span class="stars">⭐ ${STATE.stars[L.id] || 0}</span>
+    </button>`).join('');
+
+  app.innerHTML = `
+    <div class="hello">
+      <p>오늘은 어떤 연습을 할까요?</p>
+      <button class="speak-btn" data-action="say" data-text="오늘은 어떤 연습을 할까요? 하고 싶은 카드를 눌러 보세요."
+              aria-label="다시 듣기">🔊</button>
+    </div>
+    <div class="level-grid">${cards}</div>`;
+}
+
+// 레벨별 화면은 표(LEVEL_VIEWS)에 하나씩 등록합니다.
+// → 다음 구간에서 레벨 2~6을 추가할 때 이 표에 함수만 넣으면 됩니다.
+const LEVEL_VIEWS = {
+  1: viewLevel1
+};
+
+function renderLevel(){
+  const L = LEVELS.find(x => x.id === STATE.levelId);
+  document.getElementById('topTitle').textContent = `레벨 ${L.id} · ${L.title}`;
+  const view = LEVEL_VIEWS[L.id];
+  const body = view ? view() : `
+    <div class="placeholder">
+      <div class="emoji">${L.emoji}</div>
+      <p><strong>${L.title}</strong>은(는) 다음 단계에서 만들어져요.</p>
+    </div>`;
+  app.innerHTML = `
+    <button class="icon-btn" style="background:var(--indigo);margin-bottom:14px"
+            data-action="go-home">← 처음으로</button>
+    <section class="panel">${body}</section>`;
+}
+
+// 레벨 1 (미리보기): 돈을 눌러 이름을 듣는 "돈 구경하기"
+// 구간 ②에서 "○○원을 찾아 보세요" 문제 모드가 추가됩니다.
+function viewLevel1(){
+  const list = MONEY.filter(m => STATE.settings.enabledMoney.includes(m.value));
+  if(list.length === 0){
+    return `<div class="placeholder"><p>사용할 돈이 하나도 없어요. 선생님 설정을 확인해 주세요.</p></div>`;
+  }
+  const picked = MONEY.find(m => m.value === STATE.picked);
+  const big = picked
+    ? `${moneyView(picked, picked.type === 'coin' ? 1.6 : 2.0, STATE.side)}
+       <div class="label">${won(picked.value)}</div>
+       <span class="side-tag">${STATE.side === 'front' ? '앞면' : '뒷면'}</span><br>
+       <button class="flip-btn" data-action="flip">🔄 뒤집어 보기</button>`
+    : `<p style="color:var(--muted)">아래에서 돈을 하나 눌러 보세요.</p>`;
+  const buttons = list.map(m => `
+    <button class="money-btn ${STATE.picked === m.value ? 'picked' : ''}"
+            data-action="pick-money" data-value="${m.value}" aria-label="${won(m.value)}">
+      ${moneyView(m, 1)}
+      <span class="label">${won(m.value)}</span>
+    </button>`).join('');
+  return `
+    <div class="question">
+      <p>돈을 눌러서 이름을 들어 보세요</p>
+      <button class="speak-btn" data-action="say" data-text="돈을 눌러서 이름을 들어 보세요." aria-label="다시 듣기">🔊</button>
+    </div>
+    <div class="big-view">${big}</div>
+    <div class="money-grid">${buttons}</div>`;
+}
+
+/* ============================================================
+   [E] 이벤트 — 클릭 하나로 마우스·터치·키보드를 모두 처리
+   (hover에 의존하지 않음. 버튼마다 따로 연결하지 않고 한곳에서 처리)
+   ============================================================ */
+app.addEventListener('click', handleAction);
+document.querySelector('.topbar').addEventListener('click', handleAction);
+
+function handleAction(ev){
+  const btn = ev.target.closest('[data-action]');
+  if(!btn) return;
+  const act = btn.dataset.action;
+
+  switch(act){
+    case 'open-level': {
+      const L = LEVELS.find(x => x.id === Number(btn.dataset.id));
+      STATE.screen = 'level'; STATE.levelId = L.id; STATE.picked = null;
+      render();
+      speak(`레벨 ${korNum(L.id)}. ${L.title}. ${L.desc}.`);
+      break;
+    }
+    case 'go-home':
+      STATE.screen = 'home'; STATE.levelId = null;
+      render();
+      break;
+    case 'pick-money': {
+      STATE.picked = Number(btn.dataset.value);
+      STATE.side = 'front';                 // 새 돈을 고르면 항상 앞면부터
+      render();
+      speak(wonSay(STATE.picked));
+      break;
+    }
+    case 'flip': {
+      STATE.side = STATE.side === 'front' ? 'back' : 'front';
+      render();
+      speak(`${wonSay(STATE.picked)}, ${STATE.side === 'front' ? '앞면' : '뒷면'}이에요.`);
+      break;
+    }
+    case 'say':
+      speak(btn.dataset.text);
+      break;
+    case 'toggle-tts':
+      STATE.settings.tts = !STATE.settings.tts;
+      if(!STATE.settings.tts && 'speechSynthesis' in window) speechSynthesis.cancel();
+      save(); render();
+      toast(STATE.settings.tts ? '읽어주기를 켰어요' : '읽어주기를 껐어요');
+      break;
+  }
+}
+
+/* ============================================================
+   [F] 시작
+   ============================================================ */
+loadSaved();
+render();
+</script>
+</body>
+</html>
