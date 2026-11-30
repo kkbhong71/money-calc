@@ -8,7 +8,7 @@
 <title>머니 스텝 | 생활 속 돈 계산 연습 - Oseong Vibe Coding EduHub</title>
 <!--
   ============================================================
-  머니 스텝 (Money Step) v1.0 — 레벨 1~6 완성판
+  머니 스텝 (Money Step) v1.0.1 — 레벨 1~6 완성판
   Oseong Vibe Coding EduHub  <OVH/>   Developed by K.G.B
   다섯 별, 하나의 코드 / Five Stars. One Code.
   ------------------------------------------------------------
@@ -179,7 +179,7 @@
   .k-big2 button{min-height:200px; border:3px solid #E0E7FF; border-radius:20px; background:#fff; font-size:22px; font-weight:800}
   .k-big2 .e{display:block; font-size:60px}
   .k-tabs{display:flex; gap:6px; margin-bottom:12px; overflow-x:auto}
-  .k-tab{flex:1 0 auto; min-height:52px; padding:0 14px; border:0; border-radius:12px; background:#F3F4F6; font-weight:800}
+  .k-tab{flex:1 1 0; min-width:0; min-height:52px; padding:0 4px; white-space:nowrap; border:0; border-radius:12px; background:#F3F4F6; font-weight:800}
   .k-tab.on{background:var(--midnight); color:#fff}
   .k-cart{border-top:3px solid #E5E7EB; margin-top:14px; padding-top:10px}
   .k-row{display:flex; align-items:center; gap:8px; padding:4px 0}
@@ -383,6 +383,10 @@ function korNum(n){
 const won    = n => n.toLocaleString('ko-KR') + '원';
 const wonSay = n => korNum(n) + ' 원';
 const QTY_SAY = ['', '한', '두', '세', '네', '다섯'];
+// 받침에 따라 조사 고르기: 감자튀김'을' / 치즈버거'를', 분식집'이에요' / 카페'예요'
+function hasJong(w){ const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; }
+const eul   = w => w + (hasJong(w) ? '을' : '를');
+const iyeyo = w => w + (hasJong(w) ? '이에요' : '예요');
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 // 보기 만들기: 정답 근처의 "헷갈릴 만한" 금액만 고릅니다(4,990원 같은 비현실적 보기 방지).
@@ -393,6 +397,9 @@ function makeChoices(correct, unit){
   const pool = new Set();
   deltas.forEach(d => { if(correct - d > 0) pool.add(correct - d); pool.add(correct + d); });
   pool.delete(correct);
+  // 보기도 최대 금액을 넘지 않게 (최대 금액이 1만 원인데 3만 원 보기가 나오지 않도록)
+  const cap = Math.max(STATE.settings.maxPrice, correct);
+  [...pool].forEach(v => { if(v > cap) pool.delete(v); });
   return shuffle([correct, ...shuffle([...pool]).slice(0, n - 1)]);
 }
 
@@ -510,14 +517,20 @@ function randomPieces(minCnt, maxCnt){
   const max = STATE.settings.maxPrice;
   const list = enabled().filter(m => m.value <= max);
   if(!list.length) return null;
-  const cnt = minCnt + rand(maxCnt - minCnt + 1);
-  const pieces = []; let total = 0;
-  for(let i = 0; i < cnt; i++){
-    const opts = list.filter(m => total + m.value <= max);
-    if(!opts.length) break;
-    const m = pick(opts); pieces.push(m.value); total += m.value;
+  // 돈이 1장만 나오는 너무 쉬운 문제를 막기 위해, 최소 개수가 될 때까지 다시 뽑습니다.
+  let best = [];
+  for(let t = 0; t < 20; t++){
+    const cnt = minCnt + rand(maxCnt - minCnt + 1);
+    const pieces = []; let total = 0;
+    for(let i = 0; i < cnt; i++){
+      const opts = list.filter(m => total + m.value <= max);
+      if(!opts.length) break;
+      const m = pick(opts); pieces.push(m.value); total += m.value;
+    }
+    if(pieces.length > best.length) best = pieces;
+    if(pieces.length >= minCnt) break;
   }
-  return pieces.sort((a, b) => b - a);   // 큰 돈부터: 큰 돈부터 세는 습관을 들이기 위함
+  return best.sort((a, b) => b - a);   // 큰 돈부터: 큰 돈부터 세는 습관을 들이기 위함
 }
 
 const GEN = {
@@ -828,7 +841,7 @@ function viewL4(){
       ? q.cart.map((it, i) => `<button class="cart-chip" data-action="l4-remove" data-index="${i}" aria-label="${it.n} 빼기">${it.e} ${it.n} ✕</button>`).join('')
       : '<span style="color:var(--muted)">아직 고른 것이 없어요</span>';
     return questionHead(`${q.shop.emoji} ${q.shop.name} — 먹고 싶은 것을 골라요 (3개까지)`,
-        `${q.shop.name}이에요. 먹고 싶은 것을 골라 보세요. 세 개까지 고를 수 있어요.`) + `
+        `${iyeyo(q.shop.name)}. 먹고 싶은 것을 골라 보세요. 세 개까지 고를 수 있어요.`) + `
       <div class="menu-grid">${items.map((it, i) => `
         <button class="card-btn" data-action="l4-add" data-index="${i}"><span class="e">${it.e}</span><span class="n">${it.n}</span><span class="p">${won(it.p)}</span></button>`).join('')}</div>
       <div class="cart" aria-label="고른 것">🧺 ${cart}</div>
@@ -1068,7 +1081,7 @@ function handleAction(ev){
     /* --- 이동 --- */
     case 'open-level': startLevel(Number(btn.dataset.id)); break;
     case 'go-home':
-      STATE.screen = 'home'; STATE.levelId = null; STATE.praise = null;
+      STATE.screen = 'home'; STATE.levelId = null; STATE.praise = null; STATE.q = null;
       if('speechSynthesis' in window) speechSynthesis.cancel();
       render(true); break;
     case 'restart': startLevel(STATE.levelId); break;
@@ -1126,7 +1139,7 @@ function handleAction(ev){
     /* --- 레벨 4 --- */
     case 'l4-shop':
       q.shop = SHOPS.find(s => s.id === btn.dataset.id); q.step = 'menu'; resetTry(); render(true);
-      speak(`${q.shop.name}이에요. 먹고 싶은 것을 골라 보세요. 세 개까지 고를 수 있어요.`); break;
+      speak(`${iyeyo(q.shop.name)}. 먹고 싶은 것을 골라 보세요. 세 개까지 고를 수 있어요.`); break;
     case 'l4-add': {
       if(q.cart.length >= 3){ toast('세 개까지 고를 수 있어요'); speak('세 개까지 고를 수 있어요.'); break; }
       const it = shopItems(q.shop)[Number(btn.dataset.index)];
@@ -1144,11 +1157,11 @@ function handleAction(ev){
     case 'k-help':
       STATE.hint = Math.min(3, STATE.hint + 1); render(); speak(K_STEP_SAY[q.step]); break;
     case 'k-start': q.step = 'where'; STATE.hint = 0; render(); speak('어디에서 드시나요? 먹고 가기와 가져가기 중에서 골라요.'); break;
-    case 'k-where': q.where = btn.dataset.where; q.step = 'menu'; STATE.hint = 0; render(); speak(`${q.where}를 골랐어요. 이제 메뉴를 골라요.`); break;
+    case 'k-where': q.where = btn.dataset.where; q.step = 'menu'; STATE.hint = 0; render(); speak(`${eul(q.where)} 골랐어요. 이제 메뉴를 골라요.`); break;
     case 'k-cat': q.cat = btn.dataset.cat; render(); speak(q.cat); break;
     case 'k-add': case 'k-inc': {
       const n = btn.dataset.name; q.cart[n] = (q.cart[n] || 0) + 1; render();
-      speak(act === 'k-add' ? `${n}를 담았어요.` : `${n} ${korNum(q.cart[n])} 개.`); break;
+      speak(act === 'k-add' ? `${eul(n)} 담았어요.` : `${n} ${korNum(q.cart[n])} 개.`); break;
     }
     case 'k-dec': { const n = btn.dataset.name; q.cart[n] = Math.max(0, (q.cart[n] || 0) - 1); if(!q.cart[n]) delete q.cart[n]; render(); break; }
     case 'k-order': q.step = 'confirm'; STATE.helpMsg = ''; render(true); speak(K_STEP_SAY.confirm); break;
@@ -1167,7 +1180,7 @@ function handleAction(ev){
     case 'k-insert': {
       q.step = 'paying'; q.payMethod = 'card'; render(); speak('결제하고 있어요. 카드를 빼지 마세요.');
       const same = q;
-      setTimeout(() => { if(STATE.q === same && same.step === 'paying'){ same.step = 'receipt'; STATE.hint = 0; render(); speak(receiptSay(same)); } }, 1800);
+      setTimeout(() => { if(STATE.screen === 'level' && STATE.q === same && same.step === 'paying'){ same.step = 'receipt'; STATE.hint = 0; render(); speak(receiptSay(same)); } }, 1800);
       break;
     }
     case 'k-complete': success('혼자서 주문을 해냈어요!'); break;
