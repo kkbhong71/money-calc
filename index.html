@@ -8,17 +8,19 @@
 <title>머니 스텝 | 생활 속 돈 계산 연습 - Oseong Vibe Coding EduHub</title>
 <!--
   ============================================================
-  머니 스텝 (Money Step) v0.2 — 구간 ① 골격 + 실물 화폐 이미지
+  머니 스텝 (Money Step) v1.0 — 레벨 1~6 완성판
   Oseong Vibe Coding EduHub  <OVH/>   Developed by K.G.B
   다섯 별, 하나의 코드 / Five Stars. One Code.
   ------------------------------------------------------------
-  [스택] 패턴 A: 단일 HTML + GitHub Pages
+  [스택] 패턴 A: 단일 HTML + images 폴더 + GitHub Pages
    - 학생 개인정보를 다루지 않으므로 서버·로그인 없이 동작합니다.
-   - 별 스티커·교사 설정은 기기 안(localStorage)에만 저장합니다.
-   - 외부 폰트·라이브러리 없이 HTML 한 파일로 완결됩니다.
-     (학교망에서 CDN이 막혀도 화면이 깨지지 않게 하기 위함)
-   - v0.2: images/ 폴더의 한국은행 견본 이미지(72dpi, '보기' 표시)를 사용.
-     이미지를 못 불러오면 자동으로 그림(SVG)으로 대신 보여 줍니다.
+   - 별 스티커·선생님 설정은 기기 안(localStorage)에만 저장합니다.
+   - 외부 폰트·라이브러리 없음 (학교망에서 CDN이 막혀도 동작)
+   - 화폐 이미지: 한국은행 견본('보기' 표시, 72dpi). 못 불러오면 그림으로 대체.
+  [학습 설계 원칙]
+   - 틀려도 괜찮은 학습: 오답 효과음·감점 없음. 틀리면 도움이 3단계로 늘어남
+     (1단계 다시 듣기 → 2단계 눈으로 보는 도움 → 3단계 정답이 반짝임)
+   - 모든 문제는 🔊 읽어주기, 시간 제한 없음, 한 화면에 한 가지 과업
   ============================================================
 -->
 <style>
@@ -26,7 +28,7 @@
   :root{
     --indigo:#4F46E5; --purple:#7C3AED; --gold:#F59E0B; --cyan:#06B6D4;
     --midnight:#0F0B2E; --cloud:#EEF2FF; --white:#FFFFFF;
-    --text:#1E1B3A; --muted:#5B5876; --ok:#16A34A;
+    --text:#1E1B3A; --muted:#5B5876; --ok:#16A34A; --warn:#DC2626;
     --radius:20px;
     --tap:64px;               /* 터치 영역: 지침 44px보다 크게(운동 조절이 어려운 학생 고려) */
     --font: "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
@@ -34,101 +36,188 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{
-    font-family:var(--font); color:var(--text); background:var(--cloud);
-    font-size:18px; line-height:1.5; -webkit-text-size-adjust:100%;
-  }
-  button{font-family:inherit; font-size:inherit; cursor:pointer}
-  button:focus-visible{outline:4px solid var(--gold); outline-offset:3px}
+  body{font-family:var(--font); color:var(--text); background:var(--cloud);
+    font-size:18px; line-height:1.5; -webkit-text-size-adjust:100%}
+  button{font-family:inherit; font-size:inherit; cursor:pointer; color:inherit}
+  button:focus-visible, input:focus-visible, select:focus-visible{outline:4px solid var(--gold); outline-offset:3px}
+  button:disabled{cursor:not-allowed}
 
-  /* ---------- 2. 레이아웃 (모바일 우선 → 768 → 1280) ---------- */
-  .topbar{
-    position:sticky; top:0; z-index:10;
-    display:flex; align-items:center; gap:12px;
-    padding:10px 16px; background:var(--midnight); color:var(--white);
-  }
+  /* ---------- 2. 레이아웃 ---------- */
+  .topbar{position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:8px;
+    padding:10px 12px; background:var(--midnight); color:var(--white)}
   .brand{font-family:var(--mono); font-weight:700; color:var(--gold); font-size:15px}
-  .topbar h1{margin:0; font-size:20px; flex:1}
-  .icon-btn{
-    min-width:var(--tap); min-height:48px; border:0; border-radius:14px;
-    background:rgba(255,255,255,.12); color:var(--white); font-size:18px; padding:0 14px;
-  }
-  main{max-width:960px; margin:0 auto; padding:20px 16px 40px}
+  .topbar h1{margin:0; font-size:19px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .icon-btn{min-width:52px; min-height:48px; border:0; border-radius:14px;
+    background:rgba(255,255,255,.12); color:var(--white); font-size:17px; padding:0 12px}
+  main{max-width:960px; margin:0 auto; padding:16px 14px 40px}
+  @media (min-width:1280px){ main{max-width:1100px} }
 
-  /* ---------- 3. 홈: 레벨 카드 그리드 ---------- */
-  .hello{background:var(--white); border-radius:var(--radius); padding:18px 20px; margin-bottom:18px;
+  .panel{background:var(--white); border-radius:var(--radius); padding:18px; box-shadow:0 2px 8px rgba(79,70,229,.08)}
+  .panel.narrow{max-width:520px; margin:0 auto}
+  .back-row{display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap}
+  .back-btn{min-height:52px; padding:0 18px; border:0; border-radius:14px; background:var(--indigo); color:#fff; font-weight:700}
+  .progress{margin-left:auto; font-weight:700; color:var(--indigo); font-size:17px}
+  .progress .dots{letter-spacing:3px; color:var(--gold)}
+
+  .primary-btn{min-height:64px; padding:0 28px; border:0; border-radius:999px;
+    background:var(--indigo); color:#fff; font-size:20px; font-weight:800}
+  .primary-btn:disabled{background:#A5B4FC}
+  .secondary-btn{min-height:56px; padding:0 20px; border:0; border-radius:999px;
+    background:var(--cloud); color:var(--indigo); font-size:18px; font-weight:700}
+  .row-btns{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:16px}
+
+  /* ---------- 3. 홈 ---------- */
+  .hello{background:var(--white); border-radius:var(--radius); padding:16px 18px; margin-bottom:16px;
     display:flex; align-items:center; gap:14px; box-shadow:0 2px 8px rgba(79,70,229,.08)}
   .hello p{margin:0; font-size:20px; font-weight:700; flex:1}
   .level-grid{display:grid; grid-template-columns:1fr; gap:14px}
-  .level-card{
-    display:flex; align-items:center; gap:16px; text-align:left; width:100%;
+  @media (min-width:768px){ .level-grid{grid-template-columns:1fr 1fr} }
+  @media (min-width:1280px){ .level-grid{grid-template-columns:1fr 1fr 1fr} }
+  .level-card{display:flex; align-items:center; gap:16px; text-align:left; width:100%;
     min-height:110px; padding:16px 18px; border:3px solid transparent; border-radius:var(--radius);
-    background:var(--white); box-shadow:0 2px 8px rgba(79,70,229,.10);
-    transition:transform .15s ease;   /* transform만 애니메이션 → 구형 기기에서도 부드럽게 */
-  }
+    background:var(--white); box-shadow:0 2px 8px rgba(79,70,229,.10); transition:transform .15s ease}
   .level-card:active{transform:scale(.97)}
   .level-card .emoji{font-size:48px; line-height:1}
-  .level-card .no{display:inline-block; font-size:14px; font-weight:700; color:var(--white);
-    background:var(--indigo); border-radius:999px; padding:2px 10px}
+  .level-card .no{display:inline-block; font-size:14px; font-weight:700; color:#fff; background:var(--indigo); border-radius:999px; padding:2px 10px}
   .level-card h2{margin:4px 0 2px; font-size:22px}
   .level-card .desc{margin:0; color:var(--muted); font-size:16px}
   .level-card .stars{margin-left:auto; font-size:18px; color:var(--gold); font-weight:700; white-space:nowrap}
-  .badge-soon{display:inline-block; margin-left:6px; font-size:13px; color:var(--muted);
-    background:var(--cloud); border-radius:999px; padding:2px 8px}
 
-  @media (min-width:768px){ .level-grid{grid-template-columns:1fr 1fr} }
-  @media (min-width:1280px){ main{max-width:1100px} .level-grid{grid-template-columns:1fr 1fr 1fr} }
-
-  /* ---------- 4. 레벨 화면 공통 ---------- */
-  .panel{background:var(--white); border-radius:var(--radius); padding:20px; box-shadow:0 2px 8px rgba(79,70,229,.08)}
-  .question{display:flex; align-items:center; gap:12px; margin:0 0 16px}
+  /* ---------- 4. 문제 공통 ---------- */
+  .question{display:flex; align-items:center; gap:12px; margin:0 0 14px}
   .question p{margin:0; font-size:22px; font-weight:700; flex:1}
-  .speak-btn{min-width:var(--tap); min-height:var(--tap); border:0; border-radius:50%;
+  .speak-btn{flex:none; width:var(--tap); height:var(--tap); border:0; border-radius:50%;
     background:var(--gold); color:var(--midnight); font-size:28px}
 
-  /* 돈 고르기 영역: 누르기(터치) 방식이 기본.
-     드래그는 휴대폰·운동 조절 어려움에서 실패율이 높아 쓰지 않습니다. */
   .money-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
   @media (min-width:768px){ .money-grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
-  .money-btn{
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
-    min-height:140px; padding:12px; border:3px solid #E0E7FF; border-radius:18px; background:#FAFAFF;
-    transition:transform .15s ease;
-  }
+  .money-btn{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    min-width:0; min-height:130px; padding:10px; border:3px solid #E0E7FF; border-radius:18px; background:#fff;
+    transition:transform .15s ease}
   .money-btn:active{transform:scale(.95)}
   .money-btn.picked{border-color:var(--gold); background:#FFFBEB}
   .money-btn .label{font-size:18px; font-weight:700}
-  .money-btn{background:#FFFFFF; min-width:0}  /* min-width:0 → 좁은 휴대폰에서 칸 밖으로 넘치지 않게 */  /* 동전 사진의 흰 배경과 자연스럽게 이어지게 */
 
-  /* 실물 화폐 이미지: 화면 폭보다 커지지 않게 */
   .money-img{display:inline-block; max-width:100%}
   .money-img img, .money-img svg{display:block; width:100%; height:auto}
   .money-img.bill img{border-radius:4px; box-shadow:0 2px 6px rgba(0,0,0,.18)}
-  .flip-btn{
-    min-height:56px; padding:0 22px; margin-top:12px; border:0; border-radius:999px;
-    background:var(--indigo); color:var(--white); font-size:18px; font-weight:700;
-  }
-  .side-tag{display:inline-block; margin-top:6px; font-size:15px; color:var(--muted)}
-  .money-btn svg{max-width:100%; height:auto}
 
-  .big-view{text-align:center; padding:18px 10px 8px; min-height:170px}
+  .big-view{text-align:center; padding:14px 6px 8px; min-height:150px}
   .big-view .label{font-size:32px; font-weight:800; margin-top:8px}
+  .side-tag{display:inline-block; margin-top:6px; font-size:15px; color:var(--muted)}
+  .flip-btn{min-height:56px; padding:0 22px; margin:12px 0 14px; border:0; border-radius:999px;
+    background:var(--indigo); color:#fff; font-size:18px; font-weight:700}
+
+  .tabs{display:flex; gap:8px; margin-bottom:14px}
+  .tab{flex:1; min-height:56px; border:3px solid #E0E7FF; border-radius:16px; background:#fff; font-weight:700}
+  .tab.on{background:var(--indigo); border-color:var(--indigo); color:#fff}
+
+  /* 보기(정답 고르기) */
+  .choices{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-top:14px}
+  .choice-btn{min-height:76px; padding:8px; border:3px solid #E0E7FF; border-radius:18px; background:#fff;
+    font-size:24px; font-weight:800; transition:transform .15s ease}
+  .choice-btn:active{transform:scale(.96)}
+  .faded{opacity:.3; pointer-events:none}           /* 틀린 보기는 흐리게: 다시 고르는 부담을 줄임 */
+  .glow{outline:5px solid var(--gold) !important; outline-offset:3px; animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.05)}}       /* transform만 사용 → 구형 기기에서도 부드러움 */
+
+  /* 돈 쟁반(놓인 돈 / 담은 돈) */
+  .tray{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; justify-content:center;
+    min-height:110px; padding:12px; border:3px dashed #C7D2FE; border-radius:18px; background:#F8FAFF}
+  .tray-piece{display:flex; flex-direction:column; align-items:center; gap:4px}
+  .tray-item{border:0; background:none; padding:4px; border-radius:12px}
+  .tray-empty{margin:0; color:var(--muted)}
+  .tray-tip{margin:6px 0 0; text-align:center; font-size:15px; color:var(--muted)}
+  .run-sum{font-size:15px; font-weight:800; color:var(--indigo); background:var(--cloud); border-radius:999px; padding:1px 8px}
+  .pay-status{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px}
+  .pay-box{background:var(--cloud); border-radius:16px; padding:10px 12px; text-align:center}
+  .pay-box small{display:block; color:var(--muted); font-size:15px}
+  .pay-box strong{font-size:26px}
+  .pay-box.over strong{color:var(--warn)}
+  .help-msg{margin:12px 0 0; padding:10px 14px; border-radius:14px; background:#FFFBEB; border:2px solid var(--gold);
+    font-weight:700; text-align:center}
+
+  /* 가게 · 영수증 */
+  .shop-grid, .menu-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+  @media (min-width:768px){ .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))} .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .card-btn{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0;
+    min-height:130px; padding:12px; border:3px solid #E0E7FF; border-radius:18px; background:#fff; transition:transform .15s ease}
+  .card-btn:active{transform:scale(.96)}
+  .card-btn .e{font-size:44px; line-height:1.1}
+  .card-btn .n{font-size:19px; font-weight:800}
+  .card-btn .p{font-size:18px; color:var(--indigo); font-weight:700}
+  .cart{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; min-height:52px; align-items:center}
+  .cart-chip{display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:0 14px; border:0;
+    border-radius:999px; background:var(--cloud); font-weight:700}
+  .receipt{max-width:420px; margin:0 auto; background:#FFFDF5; border:2px dashed #D6D3D1; border-radius:12px; padding:14px 18px; font-size:19px}
+  .receipt .r-row{display:flex; justify-content:space-between; gap:10px; padding:4px 0}
+  .receipt .r-sum{border-top:2px solid #D6D3D1; margin-top:6px; padding-top:8px; font-weight:800; font-size:22px}
+  .calc-line{margin:12px 0 0; text-align:center; font-size:22px; font-weight:800; color:var(--indigo)}
+
+  /* 거스름돈 장면 */
+  .scene{display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:10px}
+  .scene .box{background:var(--cloud); border-radius:18px; padding:12px; text-align:center; min-width:130px}
+  .scene .box .t{font-size:15px; color:var(--muted)}
+  .scene .arrow{font-size:30px}
+  .count-up{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; margin-top:12px; font-weight:800}
+  .count-up .c{background:var(--cloud); border-radius:12px; padding:6px 10px}
+  .count-up .plus{color:var(--ok); font-size:16px}
+
+  /* 키오스크 */
+  .mission{background:#FFFBEB; border:3px solid var(--gold); border-radius:18px; padding:10px 14px; margin-bottom:14px;
+    display:flex; align-items:center; gap:10px}
+  .mission b{white-space:nowrap}
+  .mission .list{flex:1; font-size:19px; font-weight:700}
+  .kiosk{max-width:620px; margin:0 auto; border:10px solid #1F2937; border-radius:28px; background:#fff; overflow:hidden}
+  .k-head{background:var(--indigo); color:#fff; padding:10px 16px; display:flex; align-items:center; gap:8px; font-weight:800}
+  .k-head .k-help{margin-left:auto; min-height:44px; border:0; border-radius:999px; padding:0 14px; background:var(--gold); color:var(--midnight); font-weight:800}
+  .k-body{padding:16px; min-height:380px}
+  .k-start{width:100%; min-height:340px; border:0; border-radius:20px; background:linear-gradient(160deg,#EEF2FF,#FEF3C7);
+    font-size:26px; font-weight:800}
+  .k-start .e{display:block; font-size:80px}
+  .k-big2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .k-big2 button{min-height:200px; border:3px solid #E0E7FF; border-radius:20px; background:#fff; font-size:22px; font-weight:800}
+  .k-big2 .e{display:block; font-size:60px}
+  .k-tabs{display:flex; gap:6px; margin-bottom:12px; overflow-x:auto}
+  .k-tab{flex:1 1 0; min-width:0; min-height:52px; padding:0 4px; white-space:nowrap; border:0; border-radius:12px; background:#F3F4F6; font-weight:800}
+  .k-tab.on{background:var(--midnight); color:#fff}
+  .k-cart{border-top:3px solid #E5E7EB; margin-top:14px; padding-top:10px}
+  .k-row{display:flex; align-items:center; gap:8px; padding:4px 0}
+  .k-row .nm{flex:1; font-weight:700}
+  .qty-btn{width:48px; height:48px; border:0; border-radius:50%; background:var(--cloud); font-size:24px; font-weight:800}
+  .k-total{display:flex; justify-content:space-between; align-items:center; font-size:22px; font-weight:800; margin:10px 0}
+  .k-card{font-size:90px; text-align:center; animation:slide 1.2s ease-in-out infinite}
+  @keyframes slide{50%{transform:translateY(16px)}}
+  .order-no{font-size:72px; font-weight:900; color:var(--indigo); text-align:center; line-height:1.1}
+
+  /* 칭찬 · 완료 */
+  .overlay{position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+    padding:20px; background:rgba(15,11,46,.55)}
+  .praise{background:#fff; border-radius:24px; padding:26px 22px; text-align:center; max-width:380px; width:100%}
+  .praise .big-star{font-size:84px; line-height:1; animation:pop .5s ease-out}
+  .praise h2{margin:10px 0 4px; font-size:28px}
+  .praise p{margin:0 0 16px; color:var(--muted); font-size:18px}
+  @keyframes pop{0%{transform:scale(.3); opacity:0} 100%{transform:scale(1); opacity:1}}
+  .finish{text-align:center; padding:20px 6px}
+  .finish .e{font-size:90px; line-height:1}
+
+  /* 선생님 설정 */
+  .set-row{padding:14px 0; border-bottom:1px solid #E5E7EB}
+  .set-row h3{margin:0 0 8px; font-size:18px}
+  .set-row p{margin:4px 0 0; font-size:15px; color:var(--muted)}
+  .chip{display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:0 14px; margin:4px 4px 0 0;
+    border:2px solid #E0E7FF; border-radius:999px; background:#fff; font-weight:700}
+  .chip input{width:22px; height:22px}
+  select, .pin-input{min-height:52px; font-size:20px; padding:0 12px; border:2px solid #C7D2FE; border-radius:12px; background:#fff}
+  .pin-input{width:100%; letter-spacing:8px; text-align:center}
 
   .placeholder{text-align:center; padding:40px 10px; color:var(--muted)}
-  .placeholder .emoji{font-size:64px}
-
-  /* ---------- 5. 알림(토스트) ---------- */
-  .toast{
-    position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px);
-    background:var(--midnight); color:var(--white); padding:12px 20px; border-radius:14px;
-    font-size:17px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:90vw;
-  }
+  .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); z-index:60;
+    background:var(--midnight); color:#fff; padding:12px 20px; border-radius:14px; font-size:17px;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:90vw}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
-
   footer{text-align:center; color:var(--muted); font-size:13px; padding:10px 16px 30px}
   footer .brand{color:var(--indigo)}
-
-  /* 움직임을 줄이도록 설정한 기기 배려 */
   @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important} }
 </style>
 </head>
@@ -137,12 +226,13 @@
 <header class="topbar">
   <span class="brand">&lt;OVH/&gt;</span>
   <h1 id="topTitle">머니 스텝</h1>
-  <button class="icon-btn" data-action="toggle-tts" id="ttsBtn" aria-label="읽어주기 켜기 끄기">🔊 켜짐</button>
+  <button class="icon-btn" data-action="toggle-tts" id="ttsBtn" aria-label="읽어주기 켜기 끄기">🔊</button>
+  <button class="icon-btn" data-action="open-settings" aria-label="선생님 설정">⚙️</button>
 </header>
 
-<main id="app" aria-live="polite"></main>
+<main id="app"></main>
 
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <footer>
   <span class="brand">&lt;OVH/&gt;</span> Oseong Vibe Coding EduHub · 다섯 별, 하나의 코드<br>
@@ -151,10 +241,7 @@
 
 <script>
 /* ============================================================
-   [A] 데이터 — 화폐 · 레벨 · 가게 메뉴
-   ------------------------------------------------------------
-   실제 지폐 사진 대신 색+숫자로 구별되는 단순한 그림을 씁니다.
-   (한국은행 화폐 도안 이용 기준 준수 + 학생이 구별하기 더 쉬움)
+   [A] 데이터 — 화폐 · 레벨 · 가게 · 키오스크
    ============================================================ */
 // mm: 실물 크기 (동전=지름, 지폐=가로 길이 / 지폐 세로는 모두 68mm)
 // size·fill·rim·ink: 이미지를 못 불러올 때 쓰는 예비 그림(SVG)용 값
@@ -168,23 +255,19 @@ const MONEY = [
   { value:10000, type:'bill', mm:148,  fill:'#86EFAC', ink:'#14532D' },
   { value:50000, type:'bill', mm:154,  fill:'#FDE047', ink:'#713F12' }
 ];
-
-// 화면 크기 환산: 1mm당 몇 픽셀로 그릴지
-// 동전과 지폐를 같은 비율로 그리면 10원이 18px로 너무 작아져서,
-// "동전끼리", "지폐끼리"의 크기 순서만 실물대로 지키도록 비율을 따로 둡니다.
+// 동전과 지폐를 같은 비율로 그리면 10원이 너무 작아져서 비율을 따로 둡니다.
 const PX_PER_MM = { coin: 4.0, bill: 1.0 };
 
-// 6개 레벨 — 범용성: 어떤 가게·어떤 금액에도 같은 레벨 구조가 적용됩니다.
 const LEVELS = [
-  { id:1, emoji:'🪙', title:'돈 알아보기',   desc:'동전과 지폐를 구별해요',        ready:true  },
-  { id:2, emoji:'🧮', title:'돈 세기',       desc:'모인 돈이 얼마인지 세어요',      ready:false },
-  { id:3, emoji:'👛', title:'같은 돈 만들기', desc:'말한 만큼 돈을 꺼내요',          ready:false },
-  { id:4, emoji:'🍜', title:'가게 놀이',     desc:'고르고, 더하고, 돈을 내요',      ready:false },
-  { id:5, emoji:'💵', title:'거스름돈 받기', desc:'큰돈을 내고 남은 돈을 받아요',    ready:false },
-  { id:6, emoji:'🖥️', title:'키오스크 주문', desc:'화면을 눌러 혼자 주문해요',       ready:false }
+  { id:1, emoji:'🪙', title:'돈 알아보기',   desc:'동전과 지폐를 구별해요' },
+  { id:2, emoji:'🧮', title:'돈 세기',       desc:'모인 돈이 얼마인지 세어요' },
+  { id:3, emoji:'👛', title:'같은 돈 만들기', desc:'말한 만큼 돈을 꺼내요' },
+  { id:4, emoji:'🍜', title:'가게 놀이',     desc:'고르고, 더하고, 돈을 내요' },
+  { id:5, emoji:'💵', title:'거스름돈 받기', desc:'큰돈을 내고 남은 돈을 받아요' },
+  { id:6, emoji:'🖥️', title:'키오스크 주문', desc:'화면을 눌러 혼자 주문해요' }
 ];
 
-// 가게 5곳 — 가격은 예시이며, 구간 ③에서 교사가 직접 고칠 수 있게 합니다.
+// 가게 5곳 — 가격은 예시입니다. 바꾸려면 p(가격) 숫자만 고치면 됩니다.
 const SHOPS = [
   { id:'snack', emoji:'🍢', name:'분식집', items:[
     {e:'🌶️',n:'떡볶이',p:3500},{e:'🍙',n:'김밥',p:3000},{e:'🍢',n:'어묵',p:1000},
@@ -198,28 +281,50 @@ const SHOPS = [
   { id:'cafe', emoji:'☕', name:'카페', items:[
     {e:'🍫',n:'핫초코',p:3500},{e:'🍓',n:'딸기스무디',p:4500},{e:'🍋',n:'레몬에이드',p:4000},
     {e:'🍪',n:'쿠키',p:2000},{e:'🧁',n:'머핀',p:3000},{e:'🧇',n:'와플',p:3500}]},
-  { id:'burger', emoji:'🍔', name:'햄버거 가게', kiosk:true, items:[
+  { id:'burger', emoji:'🍔', name:'햄버거 가게', items:[
     {e:'🍔',n:'햄버거',p:5500},{e:'🧀',n:'치즈버거',p:6000},{e:'🍟',n:'감자튀김',p:2000},
     {e:'🥤',n:'콜라',p:1800},{e:'🍗',n:'치킨너겟',p:3000},{e:'🍦',n:'아이스크림콘',p:1000}]}
 ];
 
+// 레벨 6 키오스크 메뉴 (가상의 가게 'OVH 버거' — 실제 상호는 쓰지 않음)
+const KIOSK = { name:'OVH 버거', cats:['버거','사이드','음료','디저트'], items:[
+  {cat:'버거',e:'🍔',n:'햄버거',p:5500},{cat:'버거',e:'🧀',n:'치즈버거',p:6000},{cat:'버거',e:'🥩',n:'불고기버거',p:5000},
+  {cat:'사이드',e:'🍟',n:'감자튀김',p:2000},{cat:'사이드',e:'🍗',n:'치킨너겟',p:3000},{cat:'사이드',e:'🥖',n:'치즈스틱',p:2500},
+  {cat:'음료',e:'🥤',n:'콜라',p:1800},{cat:'음료',e:'🧊',n:'사이다',p:1800},{cat:'음료',e:'🍊',n:'오렌지주스',p:2500},
+  {cat:'디저트',e:'🍦',n:'아이스크림콘',p:1000},{cat:'디저트',e:'🍨',n:'선데',p:2000},{cat:'디저트',e:'🥧',n:'애플파이',p:1500}
+]};
+
+const PRAISES = ['잘했어요!','최고예요!','정말 멋져요!','맞았어요! 훌륭해요!','와, 잘 해냈어요!'];
+const HINT_SAY = ['', '괜찮아요. 다시 한번 해 볼까요?', '도움을 보여 줄게요. 천천히 봐요.', '반짝이는 것을 눌러 보세요.'];
+
 /* ============================================================
    [B] 상태 — 앱 전체 상태를 객체 하나로 관리
-   (화면이 늘어나도 "지금 무엇을 보여줄지"를 한곳에서 판단하기 위함)
    ============================================================ */
 const STORAGE_KEY = 'ovh_moneystep_v1';
 const DEFAULT_SETTINGS = {
   tts: true,
-  enabledMoney: [10,50,100,500,1000,5000,10000,50000], // 구간 ③에서 교사 설정으로 조절
-  maxPrice: 10000
+  enabledMoney: [10,50,100,500,1000,5000,10000,50000],
+  maxPrice: 10000,     // 문제에 나오는 금액의 최대값
+  choices: 3,          // 보기 개수
+  setSize: 5,          // 한 번에 푸는 문제 수 (가게 놀이·키오스크는 최대 3)
+  easyPay: false,      // 레벨 4 '한 장 더 내기' 쉬운 방법
+  pin: '1234'
 };
 const STATE = {
-  screen: 'home',          // 'home' | 'level'
-  levelId: null,
-  picked: null,            // 레벨 1에서 지금 고른 돈
-  side: 'front',           // 크게 보기 화면의 앞면/뒷면
-  settings: { ...DEFAULT_SETTINGS },
-  stars: {}                // { 1: 3, 2: 0, ... } 레벨별 별 개수
+  screen:'home',       // 'home' | 'level' | 'pin' | 'settings'
+  levelId:null,
+  l1mode:'explore',    // 레벨 1: 'explore'(구경) | 'quiz'(문제)
+  picked:null, side:'front',
+  q:null,              // 지금 문제
+  qNo:0, finished:false,
+  hint:0,              // 도움 단계 0~3
+  wrong:[],            // 이번 문제에서 틀린 보기
+  wallet:[],           // 지갑에서 담은 돈
+  helpMsg:'',
+  praise:null,         // 칭찬 창 {msg, say}
+  setStars:0,          // 이번 묶음에서 받은 별
+  settings:{ ...DEFAULT_SETTINGS },
+  stars:{}
 };
 
 function loadSaved(){
@@ -229,260 +334,852 @@ function loadSaved(){
     const saved = JSON.parse(raw);
     STATE.settings = { ...DEFAULT_SETTINGS, ...(saved.settings || {}) };
     STATE.stars = saved.stars || {};
-  }catch(e){
-    // 시크릿 창·저장 공간 꽉 참 등: 저장 없이도 수업은 계속되게 합니다.
-    console.warn('저장된 기록을 불러오지 못했어요', e);
-  }
+  }catch(e){ console.warn('저장된 기록을 불러오지 못했어요', e); }
 }
 function save(){
-  try{
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings:STATE.settings, stars:STATE.stars }));
-  }catch(e){
-    toast('이 기기에서는 기록이 저장되지 않아요. 연습은 계속할 수 있어요.');
-  }
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings:STATE.settings, stars:STATE.stars })); }
+  catch(e){ toast('이 기기에서는 기록이 저장되지 않아요. 연습은 계속할 수 있어요.'); }
 }
 
 /* ============================================================
-   [C] 도우미 함수 — 숫자 읽기 · 그림 · 읽어주기 · 알림
+   [C] 도우미 함수
    ============================================================ */
-// 3500 → "삼천오백". TTS가 숫자를 영어식으로 읽는 기기가 있어 한글로 바꿔 읽힙니다.
+const rand = n => Math.floor(Math.random() * n);
+const pick = a => a[rand(a.length)];
+function shuffle(a){ a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const sum = a => a.reduce((s, v) => s + v, 0);
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const money = v => MONEY.find(m => m.value === v);
+
+function enabled(){ return MONEY.filter(m => STATE.settings.enabledMoney.includes(m.value)); } // 작은 돈 → 큰 돈
+// 켜 둔 돈으로 딱 맞게 낼 수 있는 금액인지 (예: 500원을 끄면 3,500원은 낼 수 없음)
+function unitG(){ const v = enabled().map(m => m.value); return v.length ? v.reduce(gcd) : 1; }
+const payable = n => n > 0 && n % unitG() === 0;
+
+// 큰 돈부터 채워서 금액을 만드는 방법 (못 만들면 null)
+function greedy(amount, list = enabled()){
+  const out = []; let r = amount;
+  for(const m of list.slice().reverse()){ while(r >= m.value){ out.push(m.value); r -= m.value; } }
+  return r === 0 ? out : null;
+}
+
+// 3500 → "삼천오백". TTS가 숫자를 어색하게 읽는 기기가 있어 한글로 바꿔 읽힙니다.
 function korNum(n){
   if(n === 0) return '영';
-  const D = ['','일','이','삼','사','오','육','칠','팔','구'];
-  const U = ['','십','백','천'];
-  const B = ['','만','억'];
+  const D = ['','일','이','삼','사','오','육','칠','팔','구'], U = ['','십','백','천'], B = ['','만','억'];
   let out = '', bi = 0;
   while(n > 0){
     const chunk = n % 10000;
     if(chunk > 0){
       let s = '', c = chunk;
-      for(let i = 0; i < 4; i++){
-        const d = c % 10;
-        if(d > 0) s = ((d === 1 && i > 0) ? '' : D[d]) + U[i] + s; // "일천" 대신 "천"
-        c = Math.floor(c / 10);
-      }
-      if(bi === 1 && chunk === 1) s = '';                           // "일만" 대신 "만"
+      for(let i = 0; i < 4; i++){ const d = c % 10; if(d > 0) s = ((d === 1 && i > 0) ? '' : D[d]) + U[i] + s; c = Math.floor(c / 10); }
+      if(bi === 1 && chunk === 1) s = '';
       out = s + B[bi] + out;
     }
     n = Math.floor(n / 10000); bi++;
   }
   return out;
 }
-const won    = n => n.toLocaleString('ko-KR') + '원';   // 화면 표시용: 1,000원
-const wonSay = n => korNum(n) + ' 원';                  // 읽어주기용: 천 원
-
-// 사용자가 고칠 수 있는 글자(메뉴 이름 등)를 화면에 넣을 때 쓰는 안전장치
+const won    = n => n.toLocaleString('ko-KR') + '원';
+const wonSay = n => korNum(n) + ' 원';
+const QTY_SAY = ['', '한', '두', '세', '네', '다섯'];
+// 받침에 따라 조사 고르기: 감자튀김'을' / 치즈버거'를', 분식집'이에요' / 카페'예요'
+function hasJong(w){ const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; }
+const eul   = w => w + (hasJong(w) ? '을' : '를');
+const iyeyo = w => w + (hasJong(w) ? '이에요' : '예요');
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-// 화폐 그림(SVG). scale로 크기만 바꿔 여러 화면에서 재사용합니다.
+// 보기 만들기: 정답 근처의 "헷갈릴 만한" 금액만 고릅니다(4,990원 같은 비현실적 보기 방지).
+function niceUnit(n){ for(const d of [1000,500,100,50,10]) if(n % d === 0) return d; return 10; }
+function makeChoices(correct, unit){
+  const n = STATE.settings.choices, g = unitG();
+  const deltas = [...new Set([unit, unit * 2, 500, 1000])].filter(d => d >= unit && d % g === 0);
+  const pool = new Set();
+  deltas.forEach(d => { if(correct - d > 0) pool.add(correct - d); pool.add(correct + d); });
+  pool.delete(correct);
+  return shuffle([correct, ...shuffle([...pool]).slice(0, n - 1)]);
+}
+
+// ---- 화폐 그림 ----
 function moneySVG(m, scale = 1){
   const label = m.value.toLocaleString('ko-KR');
   if(m.type === 'coin'){
-    const s = Math.round(m.size * scale), r = 50;
+    const s = Math.round(m.size * scale);
     return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="${r-2}" fill="${m.fill}" stroke="${m.rim}" stroke-width="5"/>
-      <circle cx="50" cy="50" r="${r-12}" fill="none" stroke="${m.rim}" stroke-width="1.5" stroke-dasharray="3 3"/>
-      <text x="50" y="58" text-anchor="middle" font-size="${label.length > 2 ? 26 : 30}" font-weight="800" fill="#1F2937">${label}</text>
-    </svg>`;
+      <circle cx="50" cy="50" r="48" fill="${m.fill}" stroke="${m.rim}" stroke-width="5"/>
+      <circle cx="50" cy="50" r="38" fill="none" stroke="${m.rim}" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="50" y="58" text-anchor="middle" font-size="${label.length > 2 ? 26 : 30}" font-weight="800" fill="#1F2937">${label}</text></svg>`;
   }
   const w = Math.round(150 * scale), h = Math.round(72 * scale);
   return `<svg width="${w}" height="${h}" viewBox="0 0 150 72" aria-hidden="true">
     <rect x="2" y="2" width="146" height="68" rx="8" fill="${m.fill}" stroke="${m.ink}" stroke-width="3"/>
     <circle cx="118" cy="36" r="20" fill="none" stroke="${m.ink}" stroke-width="2" opacity=".35"/>
     <text x="14" y="46" font-size="26" font-weight="800" fill="${m.ink}">${label}</text>
-    <text x="14" y="62" font-size="11" fill="${m.ink}" opacity=".8">원 · 연습용</text>
-  </svg>`;
+    <text x="14" y="62" font-size="11" fill="${m.ink}" opacity=".8">원 · 연습용</text></svg>`;
 }
-
-// 실물 화폐 이미지 + 실패 시 예비 그림.
-// 모든 화면은 이 함수 하나로 돈을 그립니다(나중에 이미지를 바꿔도 여기만 고치면 됨).
+// 실물 화폐 이미지 (모든 화면이 이 함수 하나로 돈을 그림)
 function moneyView(m, scale = 1, side = 'front'){
   const w = Math.round(m.mm * PX_PER_MM[m.type] * scale);
   const src = `images/${m.type}-${m.value}-${side}.jpg`;
-  // 좁은 화면에서 칸에 맞춰 줄어들 때도 크기 순서가 유지되도록,
-  // 가장 큰 돈(지폐 154mm, 동전 26.5mm) 대비 비율을 최대 폭으로 둡니다.
+  // 좁은 화면에서 줄어들 때도 크기 순서가 유지되도록 최대 폭을 비율로 둠
   const maxPct = (m.mm / (m.type === 'coin' ? 26.5 : 154) * 100).toFixed(1);
-  return `<span class="money-img ${m.type}" style="width:${w}px; max-width:${maxPct}%" data-value="${m.value}" data-w="${w}">
-    <img src="${src}" alt="" width="${w}" decoding="async" onerror="moneyFallback(this)">
-  </span>`;
+  return `<span class="money-img ${m.type}" style="width:${w}px; max-width:${maxPct}%" data-value="${m.value}" data-w="${w}"><img src="${src}" alt="" width="${w}" decoding="async" onerror="moneyFallback(this)"></span>`;
 }
 function moneyFallback(img){
-  // 파일이 없거나(폴더를 빼고 올림 등) 네트워크 오류일 때: 화면이 비지 않게 그림으로 교체
-  const box = img.parentElement;
-  const m = MONEY.find(x => x.value === Number(box.dataset.value));
-  const w = Number(box.dataset.w);
+  const box = img.parentElement, m = money(Number(box.dataset.value)), w = Number(box.dataset.w);
   box.innerHTML = moneySVG(m, m.type === 'coin' ? w / m.size : w / 150);
 }
+function piecesView(pieces, scale = 0.6){
+  return pieces.map(v => `<span class="tray-piece">${moneyView(money(v), scale)}</span>`).join('');
+}
 
-// ---- 읽어주기(TTS): 브라우저 내장 기능이라 인터넷·API 키가 필요 없습니다 ----
+// ---- 읽어주기(TTS) ----
 let koVoice = null;
 function pickVoice(){
   if(!('speechSynthesis' in window)) return;
-  const voices = speechSynthesis.getVoices();
-  koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko')) || null;
+  koVoice = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('ko')) || null;
 }
-if('speechSynthesis' in window){
-  pickVoice();
-  speechSynthesis.onvoiceschanged = pickVoice; // 목소리 목록은 늦게 도착하는 기기가 많음
-}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function speak(text){
-  if(!STATE.settings.tts) return;
+  if(!STATE.settings.tts || !text) return;
   if(!('speechSynthesis' in window)){ toast('이 기기에서는 읽어주기를 쓸 수 없어요.'); return; }
   try{
-    speechSynthesis.cancel();                   // 연달아 누르면 앞 말을 끊고 새로 읽기
+    speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR'; u.rate = 0.85;            // 조금 천천히
+    u.lang = 'ko-KR'; u.rate = 0.85;
     if(koVoice) u.voice = koVoice;
     speechSynthesis.speak(u);
-  }catch(e){
-    toast('읽어주기에 문제가 생겼어요. 화면 글자를 함께 봐 주세요.');
-  }
+  }catch(e){ toast('읽어주기에 문제가 생겼어요. 화면 글자를 함께 봐 주세요.'); }
 }
-
 let toastTimer = null;
 function toast(msg){
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
 /* ============================================================
-   [D] 렌더 함수 — 상태를 보고 화면을 그립니다
+   [D] 문제 흐름 — 시작 · 정답 · 오답 · 다음 문제
+   ============================================================ */
+const levelSetSize = id => (id === 4 || id === 6) ? Math.min(3, STATE.settings.setSize) : STATE.settings.setSize;
+const errQ = () => ({ error:'지금 설정으로는 문제를 만들 수 없어요. 선생님 설정(⚙️)에서 사용할 돈이나 최대 금액을 바꿔 주세요.' });
+
+function startLevel(id){
+  STATE.screen = 'level'; STATE.levelId = id;
+  STATE.qNo = 0; STATE.finished = false; STATE.praise = null; STATE.setStars = 0;
+  if(id === 1){ STATE.l1mode = 'explore'; STATE.picked = null; STATE.q = null; render(true);
+    const L = LEVELS[0]; speak(`레벨 일. ${L.title}. 돈을 눌러서 이름을 들어 보세요.`); return; }
+  newQuestion();
+}
+function resetTry(){ STATE.hint = 0; STATE.wrong = []; STATE.wallet = []; STATE.helpMsg = ''; }
+function newQuestion(){
+  resetTry();
+  try{ STATE.q = GEN[STATE.levelId](); }
+  catch(e){ console.error(e); STATE.q = errQ(); }
+  render(true);
+  if(STATE.q) speak(STATE.q.error || STATE.q.say);
+}
+function success(msg, say){
+  const id = STATE.levelId;
+  STATE.stars[id] = (STATE.stars[id] || 0) + 1; STATE.setStars++;
+  save();
+  STATE.praise = { msg: msg || pick(PRAISES) };
+  render();
+  speak(say || STATE.praise.msg);
+}
+function nextQuestion(){
+  STATE.praise = null; STATE.qNo++;
+  if(STATE.qNo >= levelSetSize(STATE.levelId)){
+    STATE.finished = true; render(true);
+    speak(`모두 끝냈어요! 별을 ${korNum(STATE.setStars)} 개 받았어요. 정말 잘했어요.`);
+    return;
+  }
+  newQuestion();
+}
+function wrongAnswer(val){
+  if(!STATE.wrong.includes(String(val))) STATE.wrong.push(String(val));
+  STATE.hint = Math.min(3, STATE.hint + 1);
+  render();
+  speak(HINT_SAY[STATE.hint]);
+}
+
+/* ============================================================
+   [E] 문제 만들기 (레벨별)
+   ============================================================ */
+function allItems(){
+  const max = STATE.settings.maxPrice;
+  return SHOPS.flatMap(s => s.items.map(i => ({ ...i, shop:s.name }))).filter(i => i.p <= max && payable(i.p));
+}
+function randomPieces(minCnt, maxCnt){
+  const max = STATE.settings.maxPrice;
+  const list = enabled().filter(m => m.value <= max);
+  if(!list.length) return null;
+  const cnt = minCnt + rand(maxCnt - minCnt + 1);
+  const pieces = []; let total = 0;
+  for(let i = 0; i < cnt; i++){
+    const opts = list.filter(m => total + m.value <= max);
+    if(!opts.length) break;
+    const m = pick(opts); pieces.push(m.value); total += m.value;
+  }
+  return pieces.sort((a, b) => b - a);   // 큰 돈부터: 큰 돈부터 세는 습관을 들이기 위함
+}
+
+const GEN = {
+  // 레벨 1 문제: "○○원을 찾아 보세요"
+  1(){
+    const list = enabled(); if(!list.length) return errQ();
+    const ans = pick(list);
+    const n = Math.min(Math.max(STATE.settings.choices, 2), list.length);
+    const others = shuffle(list.filter(m => m !== ans)).slice(0, n - 1);
+    return { answer:ans.value, choices:shuffle([ans, ...others]).map(m => m.value), say:`${wonSay(ans.value)}을 찾아 보세요.` };
+  },
+  // 레벨 2: 놓인 돈 세기
+  2(){
+    const pieces = randomPieces(2, 5); if(!pieces) return errQ();
+    const total = sum(pieces);
+    return { pieces, answer:total, choices:makeChoices(total, Math.min(...pieces)), say:'돈이 모두 얼마일까요? 큰 돈부터 세어 보세요.' };
+  },
+  // 레벨 3: 같은 돈 만들기
+  3(){
+    const pieces = randomPieces(2, 4); if(!pieces) return errQ();
+    const target = sum(pieces);
+    return { target, say:`${wonSay(target)}을 만들어 보세요. 지갑에서 돈을 눌러 담아요.` };
+  },
+  // 레벨 4: 가게 놀이 (가게 → 메뉴 → 합계 → 돈 내기)
+  4(){ return { step:'shop', cart:[], say:'어느 가게에 갈까요? 가게를 눌러 보세요.' }; },
+  // 레벨 5: 거스름돈
+  5(){
+    const items = allItems().filter(i => i.p < STATE.settings.maxPrice);
+    for(let t = 0; t < 40 && items.length; t++){
+      const it = pick(items);
+      const b = enabled().find(m => m.value > it.p);   // 가격보다 큰 돈 중 가장 작은 돈으로 냄
+      let paidPieces = b ? [b.value] : null;
+      if(!paidPieces) continue;
+      const paid = sum(paidPieces), change = paid - it.p;
+      const changePieces = greedy(change);
+      if(!changePieces) continue;
+      const base = { item:it, paid, paidPieces, change, changePieces };
+      if(Math.random() < 0.5){
+        return { ...base, type:'amount', answer:change, choices:makeChoices(change, niceUnit(change)),
+          say:`${it.n}, ${wonSay(it.p)}이에요. ${wonSay(paid)}을 냈어요. 거스름돈은 얼마일까요?` };
+      }
+      // "맞게 받았나요?" — 실제 가게에서 거스름돈을 확인하는 연습
+      let shown = changePieces.slice(); const ok = Math.random() < 0.5;
+      if(!ok){
+        const s = Math.min(...shown);
+        if(shown.length > 1 && Math.random() < 0.5) shown.splice(shown.indexOf(s), 1); else shown.push(s);
+      }
+      return { ...base, type:'check', shown, answer: ok ? 'yes' : 'no',
+        successMsg: ok ? '맞아요! 거스름돈을 잘 확인했어요.' : `잘 찾았어요! 거스름돈은 ${won(change)}이어야 해요.`,
+        say:`${it.n}, ${wonSay(it.p)}이에요. ${wonSay(paid)}을 냈어요. 점원이 준 거스름돈이 맞나요?` };
+    }
+    return errQ();
+  },
+  // 레벨 6: 키오스크 (주문 카드 미션)
+  6(){
+    const burger = pick(KIOSK.items.filter(i => i.cat === '버거'));
+    const mission = [{ n:burger.n, qty:1 }];
+    if(Math.random() < 0.75){
+      const other = pick(KIOSK.items.filter(i => i.cat !== '버거'));
+      mission.push({ n:other.n, qty: Math.random() < 0.25 ? 2 : 1 });
+    }
+    return { step:'start', mission, cart:{}, cat:'버거', where:null, orderNo:100 + rand(900),
+      say:`오늘의 주문 카드예요. ${missionSay(mission)}. 화면을 눌러 시작해요.` };
+  }
+};
+
+/* ============================================================
+   [F] 지갑 — 레벨 3·4·6이 함께 쓰는 "돈 내기" 부품
+   ============================================================ */
+function walletList(){
+  if(STATE.levelId === 4 && STATE.settings.easyPay) return [money(1000)];   // 쉬운 방법: 천 원만
+  return enabled();
+}
+const walletTarget = () => STATE.levelId === 3 ? STATE.q.target : STATE.q.total;
+// exact: 딱 맞게 / easy: 천 원으로 넉넉히 / atleast: 같거나 많게(키오스크 현금)
+function walletMode(){
+  if(STATE.levelId === 3) return 'exact';
+  if(STATE.levelId === 4) return STATE.settings.easyPay ? 'easy' : 'exact';
+  return 'atleast';
+}
+function walletGlow(){
+  if(STATE.hint < 2) return null;
+  const remain = walletTarget() - sum(STATE.wallet); if(remain <= 0) return null;
+  const list = walletList();
+  const under = list.filter(m => m.value <= remain).pop();
+  if(under) return under.value;
+  if(walletMode() !== 'exact'){ const over = list.find(m => m.value >= remain); return over ? over.value : null; }
+  return null;
+}
+function walletHTML(label){
+  const target = walletTarget(), paid = sum(STATE.wallet), glow = walletGlow();
+  const over = walletMode() === 'exact' && paid > target;
+  const tray = STATE.wallet.length
+    ? STATE.wallet.map((v, i) => `<button class="tray-item" data-action="wallet-remove" data-index="${i}" aria-label="${won(v)} 빼기">${moneyView(money(v), 0.55)}</button>`).join('')
+    : '<p class="tray-empty">여기에 돈이 담겨요</p>';
+  const buttons = walletList().map(m => `
+    <button class="money-btn ${glow === m.value ? 'glow' : ''}" data-action="wallet-add" data-value="${m.value}" aria-label="${won(m.value)} 담기">
+      ${moneyView(m, 0.8)}<span class="label">${won(m.value)}</span></button>`).join('');
+  const easyTip = walletMode() === 'easy' ? '<p class="tray-tip">쉬운 방법: 천 원짜리를 가격보다 조금 많게 내요</p>' : '';
+  return `
+    <div class="pay-status">
+      <div class="pay-box"><small>${label}</small><strong>${won(target)}</strong></div>
+      <div class="pay-box ${over ? 'over' : ''}"><small>담은 돈</small><strong>${won(paid)}</strong></div>
+    </div>
+    <div class="tray" aria-label="담은 돈">${tray}</div>
+    <p class="tray-tip">담은 돈을 누르면 다시 빠져요</p>${easyTip}
+    ${STATE.helpMsg ? `<p class="help-msg">${esc(STATE.helpMsg)}</p>` : ''}
+    <div class="money-grid" style="margin-top:14px">${buttons}</div>
+    <div class="row-btns">
+      <button class="secondary-btn" data-action="wallet-help">💡 도와줘요</button>
+      <button class="secondary-btn" data-action="wallet-clear">↩️ 모두 빼기</button>
+    </div>`;
+}
+function walletChanged(added){
+  const t = walletTarget(), mode = walletMode(), paid = sum(STATE.wallet);
+  const done = mode === 'exact' ? paid === t : paid >= t;
+  if(done){ STATE.helpMsg = ''; walletDone(paid); return; }
+  if(mode === 'exact' && paid > t){
+    STATE.helpMsg = '조금 많아요. 담은 돈을 눌러 하나 빼 볼까요?';
+    render(); speak(STATE.helpMsg); return;
+  }
+  STATE.helpMsg = ''; render();
+  if(added) speak(`${wonSay(added)}. 모두 ${wonSay(paid)}.`);
+}
+function walletHelp(){
+  const t = walletTarget(), paid = sum(STATE.wallet), remain = t - paid;
+  STATE.hint = Math.min(3, STATE.hint + 1);
+  if(remain < 0 && walletMode() === 'exact'){
+    STATE.helpMsg = '많이 담았어요. 담은 돈을 하나 눌러서 빼 보세요.';
+  }else if(STATE.hint === 1){
+    STATE.helpMsg = `${won(remain)} 더 필요해요.`;
+  }else if(STATE.hint === 2){
+    STATE.helpMsg = '반짝이는 돈을 눌러 보세요.';
+  }else{
+    // 3단계: 함께 채우기 — 정답 조합을 보여 주며 마무리(실패로 끝나지 않게)
+    const list = walletList();
+    let fill = walletMode() === 'exact' ? greedy(t, list) : null;
+    if(!fill){ fill = []; while(sum(fill) < t){ const m = list.find(x => x.value >= t - sum(fill)) || list[list.length - 1]; fill.push(m.value); } }
+    STATE.wallet = fill.sort((a, b) => b - a);
+    speak('함께 담아 볼게요.');
+    walletChanged(null); return;
+  }
+  render(); speak(STATE.helpMsg);
+}
+function walletDone(paid){
+  const lv = STATE.levelId, q = STATE.q;
+  if(lv === 3){ success('잘 만들었어요!', `${wonSay(paid)}을 잘 만들었어요!`); return; }
+  if(lv === 4){
+    q.paid = paid; const ch = paid - q.total;
+    if(ch > 0){ q.change = ch; q.changePieces = greedy(ch) || []; q.step = 'change'; STATE.hint = 0; render(true);
+      speak(`${wonSay(paid)}을 냈어요. 거스름돈 ${wonSay(ch)}을 받아요.`); }
+    else success('딱 맞게 냈어요!', `${wonSay(paid)}을 딱 맞게 냈어요!`);
+    return;
+  }
+  if(lv === 6){
+    q.paid = paid; q.change = paid - q.total; q.changePieces = greedy(q.change) || []; q.payMethod = 'cash';
+    q.step = 'receipt'; STATE.hint = 0; render(true); speak(receiptSay(q));
+  }
+}
+
+/* ============================================================
+   [G] 화면 그리기
    ============================================================ */
 const app = document.getElementById('app');
 
-function render(){
-  document.getElementById('ttsBtn').textContent = STATE.settings.tts ? '🔊 켜짐' : '🔇 꺼짐';
-  if(STATE.screen === 'home') renderHome();
-  else renderLevel();
-  window.scrollTo(0, 0);
+function render(toTop = false){
+  document.getElementById('ttsBtn').textContent = STATE.settings.tts ? '🔊' : '🔇';
+  const views = { home:renderHome, level:renderLevel, pin:renderPin, settings:renderSettings };
+  views[STATE.screen]();
+  if(STATE.screen === 'level' && STATE.levelId === 6) applyKioskGuide();
+  if(toTop) window.scrollTo(0, 0);
 }
 
 function renderHome(){
   document.getElementById('topTitle').textContent = '머니 스텝';
-  const cards = LEVELS.map(L => `
-    <button class="level-card" data-action="open-level" data-id="${L.id}"
-            aria-label="레벨 ${L.id} ${L.title}">
-      <span class="emoji" aria-hidden="true">${L.emoji}</span>
-      <span>
-        <span class="no">레벨 ${L.id}</span>${L.ready ? '' : '<span class="badge-soon">만드는 중</span>'}
-        <h2>${L.title}</h2>
-        <p class="desc">${L.desc}</p>
-      </span>
-      <span class="stars">⭐ ${STATE.stars[L.id] || 0}</span>
-    </button>`).join('');
-
   app.innerHTML = `
     <div class="hello">
       <p>오늘은 어떤 연습을 할까요?</p>
-      <button class="speak-btn" data-action="say" data-text="오늘은 어떤 연습을 할까요? 하고 싶은 카드를 눌러 보세요."
-              aria-label="다시 듣기">🔊</button>
+      <button class="speak-btn" data-action="say" data-text="오늘은 어떤 연습을 할까요? 하고 싶은 카드를 눌러 보세요." aria-label="다시 듣기">🔊</button>
     </div>
-    <div class="level-grid">${cards}</div>`;
+    <div class="level-grid">${LEVELS.map(L => `
+      <button class="level-card" data-action="open-level" data-id="${L.id}" aria-label="레벨 ${L.id} ${L.title}">
+        <span class="emoji" aria-hidden="true">${L.emoji}</span>
+        <span><span class="no">레벨 ${L.id}</span><h2>${L.title}</h2><p class="desc">${L.desc}</p></span>
+        <span class="stars">⭐ ${STATE.stars[L.id] || 0}</span>
+      </button>`).join('')}</div>`;
 }
 
-// 레벨별 화면은 표(LEVEL_VIEWS)에 하나씩 등록합니다.
-// → 다음 구간에서 레벨 2~6을 추가할 때 이 표에 함수만 넣으면 됩니다.
-const LEVEL_VIEWS = {
-  1: viewLevel1
-};
+const LEVEL_VIEWS = { 1:viewL1, 2:viewL2, 3:viewL3, 4:viewL4, 5:viewL5, 6:viewL6 };
 
 function renderLevel(){
   const L = LEVELS.find(x => x.id === STATE.levelId);
   document.getElementById('topTitle').textContent = `레벨 ${L.id} · ${L.title}`;
-  const view = LEVEL_VIEWS[L.id];
-  const body = view ? view() : `
-    <div class="placeholder">
-      <div class="emoji">${L.emoji}</div>
-      <p><strong>${L.title}</strong>은(는) 다음 단계에서 만들어져요.</p>
-    </div>`;
+  const size = levelSetSize(L.id);
+  const showProgress = !STATE.finished && !(L.id === 1 && STATE.l1mode === 'explore');
+  const dots = Array.from({ length:size }, (_, i) => i < STATE.qNo ? '●' : (i === STATE.qNo ? '◉' : '○')).join('');
+  let body;
+  if(STATE.finished) body = viewFinish(L);
+  else if(STATE.q && STATE.q.error) body = `<div class="placeholder"><p>${STATE.q.error}</p></div>`;
+  else body = LEVEL_VIEWS[L.id]();
   app.innerHTML = `
-    <button class="icon-btn" style="background:var(--indigo);margin-bottom:14px"
-            data-action="go-home">← 처음으로</button>
-    <section class="panel">${body}</section>`;
+    <div class="back-row">
+      <button class="back-btn" data-action="go-home">← 처음으로</button>
+      ${showProgress ? `<span class="progress">문제 ${STATE.qNo + 1} / ${size} <span class="dots">${dots}</span></span>` : ''}
+    </div>
+    <section class="panel">${body}</section>
+    ${STATE.praise ? `
+      <div class="overlay" role="dialog" aria-modal="true" aria-label="칭찬">
+        <div class="praise">
+          <div class="big-star">⭐</div>
+          <h2>${esc(STATE.praise.msg)}</h2>
+          <p>별 스티커를 하나 받았어요</p>
+          <button class="primary-btn" data-action="next">다음 ▶</button>
+        </div>
+      </div>` : ''}`;
+  if(STATE.praise){ const b = app.querySelector('[data-action="next"]'); if(b) b.focus(); }
 }
 
-// 레벨 1 (미리보기): 돈을 눌러 이름을 듣는 "돈 구경하기"
-// 구간 ②에서 "○○원을 찾아 보세요" 문제 모드가 추가됩니다.
-function viewLevel1(){
-  const list = MONEY.filter(m => STATE.settings.enabledMoney.includes(m.value));
-  if(list.length === 0){
-    return `<div class="placeholder"><p>사용할 돈이 하나도 없어요. 선생님 설정을 확인해 주세요.</p></div>`;
+function questionHead(text, say){
+  return `<div class="question"><p>${text}</p>
+    <button class="speak-btn" data-action="say" data-text="${esc(say || text)}" aria-label="다시 듣기">🔊</button></div>`;
+}
+// 보기 버튼: 틀린 보기는 흐리게, 3단계 도움에서는 정답이 반짝임
+function choiceCls(v){
+  const q = STATE.q; let c = '';
+  if(STATE.wrong.includes(String(v))) c += ' faded';
+  if(STATE.hint >= 3 && String(v) === String(q.answer !== undefined ? q.answer : q.total)) c += ' glow';
+  return c;
+}
+function amountChoices(values){
+  return `<div class="choices">${values.map(v => `
+    <button class="choice-btn${choiceCls(v)}" data-action="choose" data-value="${v}">${won(v)}</button>`).join('')}</div>`;
+}
+
+function viewFinish(L){
+  return `<div class="finish">
+    <div class="e">🏆</div>
+    <h2 style="font-size:28px;margin:10px 0 4px">모두 끝냈어요!</h2>
+    <p style="font-size:20px">이번에 받은 별 <strong style="color:var(--gold)">⭐ ${STATE.setStars}개</strong></p>
+    <div class="row-btns">
+      <button class="primary-btn" data-action="restart">🔁 한 번 더 하기</button>
+      <button class="secondary-btn" data-action="go-home">처음으로</button>
+    </div></div>`;
+}
+
+/* ---------- 레벨 1: 돈 알아보기 ---------- */
+function viewL1(){
+  const tabs = `<div class="tabs" role="tablist">
+    <button class="tab ${STATE.l1mode === 'explore' ? 'on' : ''}" data-action="l1-mode" data-mode="explore">👀 구경하기</button>
+    <button class="tab ${STATE.l1mode === 'quiz' ? 'on' : ''}" data-action="l1-mode" data-mode="quiz">✏️ 문제 풀기</button></div>`;
+  if(STATE.l1mode === 'quiz'){
+    const q = STATE.q;
+    return tabs + questionHead(`<strong style="color:var(--indigo)">${won(q.answer)}</strong>을 찾아 보세요`, q.say) + `
+      <div class="money-grid">${q.choices.map(v => `
+        <button class="money-btn${choiceCls(v)}" data-action="choose" data-value="${v}" aria-label="${won(v)}">
+          ${moneyView(money(v), 1)}${STATE.hint >= 2 ? `<span class="label">${won(v)}</span>` : ''}</button>`).join('')}</div>`;
   }
-  const picked = MONEY.find(m => m.value === STATE.picked);
-  const big = picked
-    ? `${moneyView(picked, picked.type === 'coin' ? 1.6 : 2.0, STATE.side)}
-       <div class="label">${won(picked.value)}</div>
+  const list = enabled();
+  if(!list.length) return tabs + `<div class="placeholder"><p>사용할 돈이 없어요. 선생님 설정을 확인해 주세요.</p></div>`;
+  const p = money(STATE.picked);
+  const big = p
+    ? `${moneyView(p, p.type === 'coin' ? 1.6 : 2.0, STATE.side)}
+       <div class="label">${won(p.value)}</div>
        <span class="side-tag">${STATE.side === 'front' ? '앞면' : '뒷면'}</span><br>
        <button class="flip-btn" data-action="flip">🔄 뒤집어 보기</button>`
     : `<p style="color:var(--muted)">아래에서 돈을 하나 눌러 보세요.</p>`;
-  const buttons = list.map(m => `
-    <button class="money-btn ${STATE.picked === m.value ? 'picked' : ''}"
-            data-action="pick-money" data-value="${m.value}" aria-label="${won(m.value)}">
-      ${moneyView(m, 1)}
-      <span class="label">${won(m.value)}</span>
-    </button>`).join('');
-  return `
-    <div class="question">
-      <p>돈을 눌러서 이름을 들어 보세요</p>
-      <button class="speak-btn" data-action="say" data-text="돈을 눌러서 이름을 들어 보세요." aria-label="다시 듣기">🔊</button>
-    </div>
+  return tabs + questionHead('돈을 눌러서 이름을 들어 보세요') + `
     <div class="big-view">${big}</div>
-    <div class="money-grid">${buttons}</div>`;
+    <div class="money-grid">${list.map(m => `
+      <button class="money-btn ${STATE.picked === m.value ? 'picked' : ''}" data-action="pick-money" data-value="${m.value}" aria-label="${won(m.value)}">
+        ${moneyView(m, 1)}<span class="label">${won(m.value)}</span></button>`).join('')}</div>`;
+}
+
+/* ---------- 레벨 2: 돈 세기 ---------- */
+function viewL2(){
+  const q = STATE.q; let run = 0;
+  // 2단계 도움: 돈 아래에 "여기까지 합계"를 보여 줌 (이어 세기 전략)
+  const tray = q.pieces.map(v => { run += v; return `<span class="tray-piece">${moneyView(money(v), 0.7)}
+    ${STATE.hint >= 2 ? `<span class="run-sum">${won(run)}</span>` : ''}</span>`; }).join('');
+  return questionHead('돈이 모두 얼마일까요?', q.say) + `
+    <div class="tray">${tray}</div>
+    ${STATE.hint >= 2 ? '<p class="tray-tip">큰 돈부터 하나씩 더해 가요</p>' : ''}
+    ${amountChoices(q.choices)}`;
+}
+
+/* ---------- 레벨 3: 같은 돈 만들기 ---------- */
+function viewL3(){
+  const q = STATE.q;
+  return questionHead(`<strong style="color:var(--indigo)">${won(q.target)}</strong>을 만들어 보세요`, q.say) + walletHTML('만들 돈');
+}
+
+/* ---------- 레벨 4: 가게 놀이 ---------- */
+function shopItems(shop){
+  const max = STATE.settings.maxPrice, easy = STATE.settings.easyPay;
+  return shop.items.filter(i => i.p <= max && (easy || payable(i.p)));
+}
+function viewL4(){
+  const q = STATE.q;
+  if(q.step === 'shop'){
+    const shops = SHOPS.filter(s => shopItems(s).length);
+    if(!shops.length) return `<div class="placeholder"><p>${errQ().error}</p></div>`;
+    return questionHead('어느 가게에 갈까요?', q.say) + `<div class="shop-grid">${shops.map(s => `
+      <button class="card-btn" data-action="l4-shop" data-id="${s.id}"><span class="e">${s.emoji}</span><span class="n">${s.name}</span></button>`).join('')}</div>`;
+  }
+  if(q.step === 'menu'){
+    const items = shopItems(q.shop);
+    const cart = q.cart.length
+      ? q.cart.map((it, i) => `<button class="cart-chip" data-action="l4-remove" data-index="${i}" aria-label="${it.n} 빼기">${it.e} ${it.n} ✕</button>`).join('')
+      : '<span style="color:var(--muted)">아직 고른 것이 없어요</span>';
+    return questionHead(`${q.shop.emoji} ${q.shop.name} — 먹고 싶은 것을 골라요 (3개까지)`,
+        `${iyeyo(q.shop.name)}. 먹고 싶은 것을 골라 보세요. 세 개까지 고를 수 있어요.`) + `
+      <div class="menu-grid">${items.map((it, i) => `
+        <button class="card-btn" data-action="l4-add" data-index="${i}"><span class="e">${it.e}</span><span class="n">${it.n}</span><span class="p">${won(it.p)}</span></button>`).join('')}</div>
+      <div class="cart" aria-label="고른 것">🧺 ${cart}</div>
+      <div class="row-btns"><button class="primary-btn" data-action="l4-done" ${q.cart.length ? '' : 'disabled'}>다 골랐어요 ▶</button></div>`;
+  }
+  if(q.step === 'total'){
+    const rows = q.cart.map(it => `<div class="r-row"><span>${it.e} ${it.n}</span><span>${won(it.p)}</span></div>`).join('');
+    return questionHead('모두 얼마일까요?', '고른 것의 값을 모두 더하면 얼마일까요?') + `
+      <div class="receipt">${rows}<div class="r-row r-sum"><span>합계</span><span>?</span></div></div>
+      ${STATE.hint >= 2 ? `<p class="calc-line">${q.cart.map(it => it.p.toLocaleString('ko-KR')).join(' + ')} = ?</p>` : ''}
+      ${amountChoices(q.choices)}`;
+  }
+  if(q.step === 'pay'){
+    return questionHead(`<strong style="color:var(--indigo)">${won(q.total)}</strong>을 내 볼까요?`, `${wonSay(q.total)}을 내 볼까요? 지갑에서 돈을 눌러 담아요.`) + walletHTML('낼 돈');
+  }
+  if(q.step === 'change'){
+    return questionHead(`거스름돈 <strong style="color:var(--ok)">${won(q.change)}</strong>을 받아요`, `거스름돈 ${wonSay(q.change)}을 받아요.`) + `
+      <div class="scene">
+        <div class="box"><div class="t">값</div><strong>${won(q.total)}</strong></div>
+        <div class="box"><div class="t">낸 돈</div><strong>${won(q.paid)}</strong></div>
+        <div class="arrow">→</div>
+        <div class="box"><div class="t">거스름돈</div><strong style="color:var(--ok)">${won(q.change)}</strong></div>
+      </div>
+      <div class="tray">${q.changePieces.length ? piecesView(q.changePieces, 0.7) : `<strong>${won(q.change)}</strong>`}</div>
+      <div class="row-btns"><button class="primary-btn" data-action="l4-finish">거스름돈을 받았어요 ✔</button></div>`;
+  }
+  return '';
+}
+
+/* ---------- 레벨 5: 거스름돈 받기 ---------- */
+function countUpHTML(q){
+  // 이어 세기: 가격에서 시작해 낸 돈까지 올라가며 셈 (실제 점원이 거스름돈을 세는 방식)
+  let cur = q.item.p;
+  const steps = q.changePieces.slice().sort((a, b) => a - b).map(v => { cur += v; return `<span class="plus">+${v.toLocaleString('ko-KR')}</span><span class="c">${won(cur)}</span>`; }).join('');
+  return `<div class="count-up"><span class="c">${won(q.item.p)}</span>${steps}</div>
+    <p class="tray-tip">값에서부터 낸 돈까지 올라가며 세어요</p>`;
+}
+function viewL5(){
+  const q = STATE.q;
+  const scene = `<div class="scene">
+    <div class="box"><div class="t">산 것</div><div style="font-size:44px">${q.item.e}</div><strong>${q.item.n}</strong><div>${won(q.item.p)}</div></div>
+    <div class="arrow">💸</div>
+    <div class="box"><div class="t">낸 돈</div>${piecesView(q.paidPieces, 0.7)}<div><strong>${won(q.paid)}</strong></div></div></div>`;
+  if(q.type === 'amount'){
+    return questionHead('거스름돈은 얼마일까요?', q.say) + scene + (STATE.hint >= 2 ? countUpHTML(q) : '') + amountChoices(q.choices);
+  }
+  return questionHead('점원이 준 거스름돈이 맞나요?', q.say) + scene + `
+    <p style="text-align:center;font-weight:700;margin:6px 0">점원이 준 거스름돈</p>
+    <div class="tray">${piecesView(q.shown, 0.7)}</div>
+    ${STATE.hint >= 2 ? `<p class="calc-line">받은 돈: ${won(sum(q.shown))}</p>` + countUpHTML(q) : ''}
+    <div class="choices">
+      <button class="choice-btn${choiceCls('yes')}" data-action="choose" data-value="yes">⭕ 맞아요</button>
+      <button class="choice-btn${choiceCls('no')}" data-action="choose" data-value="no">❌ 틀려요</button>
+    </div>`;
+}
+
+/* ---------- 레벨 6: 키오스크 ---------- */
+const kItem = n => KIOSK.items.find(i => i.n === n);
+const kTotal = q => sum(Object.entries(q.cart).map(([n, c]) => kItem(n).p * c));
+function missionSay(ms){ return ms.map(m => `${m.n} ${QTY_SAY[m.qty]} 개`).join(', '); }
+function cartMatches(q){
+  const keys = Object.keys(q.cart).filter(k => q.cart[k] > 0);
+  return keys.length === q.mission.length && q.mission.every(m => q.cart[m.n] === m.qty);
+}
+function receiptSay(q){
+  const ch = q.payMethod === 'cash' && q.change > 0 ? `거스름돈 ${wonSay(q.change)}이 나와요. ` : '';
+  return `결제가 끝났어요. ${ch}주문 번호는 ${korNum(q.orderNo)} 번이에요. 번호를 기억하고 완료를 눌러요.`;
+}
+const K_STEP_SAY = {
+  start:'화면을 눌러 주문을 시작해요.',
+  where:'여기서 먹을 거면 먹고 가기, 집에 가져갈 거면 가져가기를 눌러요.',
+  menu:'주문 카드에 있는 메뉴를 찾아서 눌러요. 다 담았으면 주문하기를 눌러요.',
+  confirm:'주문한 것이 주문 카드와 같은지 확인하고 결제하기를 눌러요.',
+  method:'카드와 현금 중에서 골라요.',
+  card:'카드 꽂기를 눌러요.',
+  cash:'값과 같거나 더 많게 돈을 넣어요.',
+  receipt:'주문 번호를 기억하고 완료를 눌러요.'
+};
+// 도움 버튼을 누르면 "지금 눌러야 할 곳"을 반짝이게 함
+function kGuide(q){
+  if(q.step === 'menu'){
+    const extra = Object.keys(q.cart).find(n => q.cart[n] > 0 && !q.mission.some(m => m.n === n && m.qty >= q.cart[n]));
+    if(extra) return 'dec-' + extra;
+    const need = q.mission.find(m => (q.cart[m.n] || 0) < m.qty);
+    if(need){ const it = kItem(need.n); return it.cat === q.cat ? 'item-' + it.n : 'cat-' + it.cat; }
+    return 'order';
+  }
+  if(q.step === 'confirm') return cartMatches(q) ? 'pay' : 'back';
+  return { start:'start', where:'where', method:'method', card:'insert', receipt:'complete' }[q.step] || '';
+}
+function applyKioskGuide(){
+  const q = STATE.q;
+  if(!q || q.error || STATE.finished || STATE.hint < 1 || q.step === 'cash') return;
+  const g = kGuide(q);
+  app.querySelectorAll('[data-guide]').forEach(el => { if(el.dataset.guide === g) el.classList.add('glow'); });
+}
+function viewL6(){
+  const q = STATE.q;
+  const missionCard = q.step === 'receipt' ? '' : `
+    <div class="mission"><b>📋 주문 카드</b><span class="list">${q.mission.map(m => `${kItem(m.n).e} ${m.n} ${m.qty}개`).join(' · ')}</span>
+      <button class="speak-btn" style="width:52px;height:52px;font-size:22px" data-action="say" data-text="${esc('주문 카드. ' + missionSay(q.mission))}" aria-label="주문 카드 듣기">🔊</button></div>`;
+  let body = '';
+  if(q.step === 'start'){
+    body = `<button class="k-start" data-action="k-start" data-guide="start"><span class="e">👆</span>주문하려면<br>화면을 눌러 주세요</button>`;
+  }else if(q.step === 'where'){
+    body = `<p style="text-align:center;font-size:22px;font-weight:800;margin:6px 0 14px">어디에서 드시나요?</p>
+      <div class="k-big2">
+        <button data-action="k-where" data-where="먹고 가기" data-guide="where"><span class="e">🍽️</span>먹고 가기</button>
+        <button data-action="k-where" data-where="가져가기" data-guide="where"><span class="e">🛍️</span>가져가기</button></div>`;
+  }else if(q.step === 'menu'){
+    const items = KIOSK.items.filter(i => i.cat === q.cat);
+    const rows = Object.keys(q.cart).filter(n => q.cart[n] > 0).map(n => `
+      <div class="k-row"><span class="nm">${kItem(n).e} ${n}</span>
+        <button class="qty-btn" data-action="k-dec" data-name="${n}" data-guide="dec-${n}" aria-label="${n} 하나 빼기">−</button>
+        <strong style="min-width:28px;text-align:center">${q.cart[n]}</strong>
+        <button class="qty-btn" data-action="k-inc" data-name="${n}" aria-label="${n} 하나 더">+</button></div>`).join('');
+    body = `<div class="k-tabs">${KIOSK.cats.map(c => `<button class="k-tab ${q.cat === c ? 'on' : ''}" data-action="k-cat" data-cat="${c}" data-guide="cat-${c}">${c}</button>`).join('')}</div>
+      <div class="menu-grid">${items.map(it => `
+        <button class="card-btn" data-action="k-add" data-name="${it.n}" data-guide="item-${it.n}"><span class="e">${it.e}</span><span class="n">${it.n}</span><span class="p">${won(it.p)}</span></button>`).join('')}</div>
+      <div class="k-cart">
+        <strong>🛒 장바구니</strong>${rows || '<p style="color:var(--muted);margin:6px 0">메뉴를 누르면 여기에 담겨요</p>'}
+        <div class="k-total"><span>합계</span><span>${won(kTotal(q))}</span></div>
+        <button class="primary-btn" style="width:100%" data-action="k-order" data-guide="order" ${rows ? '' : 'disabled'}>주문하기 ▶</button>
+      </div>`;
+  }else if(q.step === 'confirm'){
+    const rows = Object.keys(q.cart).filter(n => q.cart[n] > 0).map(n => `<div class="r-row"><span>${kItem(n).e} ${n} × ${q.cart[n]}</span><span>${won(kItem(n).p * q.cart[n])}</span></div>`).join('');
+    body = `<p style="text-align:center;font-size:22px;font-weight:800;margin:6px 0 14px">주문을 확인해 주세요 (${q.where})</p>
+      <div class="receipt">${rows}<div class="r-row r-sum"><span>합계</span><span>${won(kTotal(q))}</span></div></div>
+      ${STATE.helpMsg ? `<p class="help-msg">${esc(STATE.helpMsg)}</p>` : ''}
+      <div class="row-btns">
+        <button class="secondary-btn" data-action="k-back" data-guide="back">← 메뉴 고치기</button>
+        <button class="primary-btn" data-action="k-pay" data-guide="pay">결제하기 ▶</button></div>`;
+  }else if(q.step === 'method'){
+    body = `<p style="text-align:center;font-size:22px;font-weight:800;margin:6px 0">결제 방법을 골라 주세요</p>
+      <p style="text-align:center;margin:0 0 14px">결제할 돈: <strong>${won(kTotal(q))}</strong></p>
+      <div class="k-big2">
+        <button data-action="k-method" data-method="card" data-guide="method"><span class="e">💳</span>카드</button>
+        <button data-action="k-method" data-method="cash" data-guide="method"><span class="e">💵</span>현금</button></div>`;
+  }else if(q.step === 'card'){
+    body = `<div class="k-card">💳</div>
+      <p style="text-align:center;font-size:22px;font-weight:800">카드를 아래 투입구에 꽂아 주세요</p>
+      <div class="row-btns"><button class="primary-btn" data-action="k-insert" data-guide="insert">카드 꽂기</button></div>`;
+  }else if(q.step === 'paying'){
+    body = `<div class="k-card">💳</div><p style="text-align:center;font-size:24px;font-weight:800">결제하고 있어요…<br>카드를 빼지 마세요</p>`;
+  }else if(q.step === 'cash'){
+    body = `<p style="text-align:center;font-size:20px;font-weight:800;margin:4px 0 12px">돈을 넣어 주세요</p>` + walletHTML('결제할 돈');
+  }else if(q.step === 'receipt'){
+    const ch = q.payMethod === 'cash' && q.change > 0
+      ? `<p style="text-align:center;font-size:20px">거스름돈 <strong style="color:var(--ok)">${won(q.change)}</strong>이 나왔어요</p>
+         ${q.changePieces.length ? `<div class="tray" style="min-height:0">${piecesView(q.changePieces, 0.55)}</div>` : ''}` : '';
+    body = `<p style="text-align:center;font-size:20px;font-weight:800;margin:4px 0">결제가 끝났어요 🎉</p>
+      <p style="text-align:center;margin:0">주문 번호</p><div class="order-no">${q.orderNo}</div>
+      <p style="text-align:center">화면에 이 번호가 나오면 받으러 가요</p>${ch}
+      <div class="row-btns"><button class="primary-btn" data-action="k-complete" data-guide="complete">완료 ✔</button></div>`;
+  }
+  const help = q.step === 'cash' ? '' : `<button class="k-help" data-action="k-help">💡 도와줘요</button>`;
+  return missionCard + `<div class="kiosk"><div class="k-head">🍔 ${KIOSK.name}${help}</div><div class="k-body">${body}</div></div>`;
+}
+
+/* ---------- 선생님 설정 ---------- */
+function renderPin(){
+  document.getElementById('topTitle').textContent = '선생님 설정';
+  app.innerHTML = `
+    <section class="panel narrow">
+      <h2 style="margin-top:0">🔒 선생님 설정</h2>
+      <p>비밀번호 4자리를 넣어 주세요.</p>
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="비밀번호">
+      <p id="pinMsg" style="color:var(--warn);min-height:28px;margin:8px 0"></p>
+      <div class="row-btns"><button class="secondary-btn" data-action="go-home">← 처음으로</button>
+        <button class="primary-btn" data-action="pin-ok">확인</button></div>
+    </section>`;
+  setTimeout(() => { const el = document.getElementById('pinInput'); if(el) el.focus(); }, 50);
+}
+function renderSettings(){
+  const s = STATE.settings;
+  const opt = (vals, cur, fmt) => vals.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${fmt(v)}</option>`).join('');
+  app.innerHTML = `
+    <section class="panel narrow">
+      <h2 style="margin-top:0">⚙️ 선생님 설정</h2>
+      <div class="set-row"><h3>사용할 돈</h3>
+        ${MONEY.map(m => `<label class="chip"><input type="checkbox" name="money" value="${m.value}" ${s.enabledMoney.includes(m.value) ? 'checked' : ''}>${won(m.value)}</label>`).join('')}
+        <p>처음 배우는 학생은 천 원·오천 원·만 원만 켜고 시작해도 좋아요.</p></div>
+      <div class="set-row"><h3>문제에 나오는 최대 금액</h3>
+        <select id="setMax">${opt([3000,5000,10000,20000,50000], s.maxPrice, won)}</select></div>
+      <div class="set-row"><h3>보기 개수</h3>
+        <select id="setChoices">${opt([2,3,4], s.choices, v => v + '개')}</select></div>
+      <div class="set-row"><h3>한 번에 푸는 문제 수</h3>
+        <select id="setSize">${opt([3,5,10], s.setSize, v => v + '문제')}</select>
+        <p>가게 놀이와 키오스크는 최대 3번이에요.</p></div>
+      <div class="set-row"><h3>가게 놀이 쉬운 방법</h3>
+        <label class="chip"><input type="checkbox" id="setEasy" ${s.easyPay ? 'checked' : ''}>‘한 장 더 내기’ 사용</label>
+        <p>천 원짜리만으로 가격보다 조금 많게 내고 거스름돈을 받아요. 정확한 금액 맞추기가 어려운 학생에게 좋아요.</p></div>
+      <div class="set-row"><h3>비밀번호 바꾸기</h3>
+        <input id="setPin" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="새 비밀번호 4자리 (바꿀 때만)" style="letter-spacing:2px"></div>
+      <div class="set-row"><h3>별 스티커</h3>
+        <button class="secondary-btn" data-action="reset-stars">⭐ 모두 지우기</button></div>
+      <p id="setMsg" style="color:var(--warn);min-height:28px"></p>
+      <div class="row-btns"><button class="secondary-btn" data-action="go-home">취소</button>
+        <button class="primary-btn" data-action="save-settings">저장하기</button></div>
+    </section>`;
+}
+function saveSettings(){
+  const msg = document.getElementById('setMsg');
+  const moneyVals = [...app.querySelectorAll('input[name="money"]:checked')].map(i => Number(i.value));
+  if(!moneyVals.length){ msg.textContent = '사용할 돈을 하나 이상 골라 주세요.'; return; }
+  const pin = document.getElementById('setPin').value.trim();
+  if(pin && !/^\d{4}$/.test(pin)){ msg.textContent = '비밀번호는 숫자 4자리로 넣어 주세요.'; return; }
+  const s = STATE.settings;
+  s.enabledMoney = moneyVals;
+  s.maxPrice = Number(document.getElementById('setMax').value);
+  s.choices = Number(document.getElementById('setChoices').value);
+  s.setSize = Number(document.getElementById('setSize').value);
+  s.easyPay = document.getElementById('setEasy').checked;
+  if(pin) s.pin = pin;
+  save(); STATE.screen = 'home'; render(true); toast('설정을 저장했어요');
 }
 
 /* ============================================================
-   [E] 이벤트 — 클릭 하나로 마우스·터치·키보드를 모두 처리
-   (hover에 의존하지 않음. 버튼마다 따로 연결하지 않고 한곳에서 처리)
+   [H] 이벤트 — 클릭 하나로 마우스·터치·키보드를 모두 처리
    ============================================================ */
 app.addEventListener('click', handleAction);
 document.querySelector('.topbar').addEventListener('click', handleAction);
+app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.id === 'pinInput') checkPin(); });
+
+function checkPin(){
+  const el = document.getElementById('pinInput');
+  if(el.value === STATE.settings.pin){ STATE.screen = 'settings'; render(true); }
+  else{ document.getElementById('pinMsg').textContent = '비밀번호가 맞지 않아요.'; el.value = ''; el.focus(); }
+}
 
 function handleAction(ev){
   const btn = ev.target.closest('[data-action]');
-  if(!btn) return;
-  const act = btn.dataset.action;
+  if(!btn || btn.disabled) return;
+  const act = btn.dataset.action, q = STATE.q;
 
   switch(act){
-    case 'open-level': {
-      const L = LEVELS.find(x => x.id === Number(btn.dataset.id));
-      STATE.screen = 'level'; STATE.levelId = L.id; STATE.picked = null;
-      render();
-      speak(`레벨 ${korNum(L.id)}. ${L.title}. ${L.desc}.`);
-      break;
-    }
+    /* --- 이동 --- */
+    case 'open-level': startLevel(Number(btn.dataset.id)); break;
     case 'go-home':
-      STATE.screen = 'home'; STATE.levelId = null;
-      render();
-      break;
-    case 'pick-money': {
-      STATE.picked = Number(btn.dataset.value);
-      STATE.side = 'front';                 // 새 돈을 고르면 항상 앞면부터
-      render();
-      speak(wonSay(STATE.picked));
-      break;
-    }
-    case 'flip': {
-      STATE.side = STATE.side === 'front' ? 'back' : 'front';
-      render();
-      speak(`${wonSay(STATE.picked)}, ${STATE.side === 'front' ? '앞면' : '뒷면'}이에요.`);
-      break;
-    }
-    case 'say':
-      speak(btn.dataset.text);
-      break;
+      STATE.screen = 'home'; STATE.levelId = null; STATE.praise = null; STATE.q = null;
+      if('speechSynthesis' in window) speechSynthesis.cancel();
+      render(true); break;
+    case 'restart': startLevel(STATE.levelId); break;
+    case 'next': nextQuestion(); break;
+    case 'say': speak(btn.dataset.text); break;
     case 'toggle-tts':
       STATE.settings.tts = !STATE.settings.tts;
       if(!STATE.settings.tts && 'speechSynthesis' in window) speechSynthesis.cancel();
-      save(); render();
-      toast(STATE.settings.tts ? '읽어주기를 켰어요' : '읽어주기를 껐어요');
+      save(); render(); toast(STATE.settings.tts ? '읽어주기를 켰어요' : '읽어주기를 껐어요'); break;
+
+    /* --- 선생님 설정 --- */
+    case 'open-settings': STATE.screen = 'pin'; STATE.praise = null; render(true); break;
+    case 'pin-ok': checkPin(); break;
+    case 'save-settings': saveSettings(); break;
+    case 'reset-stars':
+      if(confirm('모든 레벨의 별 스티커를 지울까요? 지우면 되돌릴 수 없어요.')){ STATE.stars = {}; save(); toast('별 스티커를 모두 지웠어요'); }
       break;
+
+    /* --- 레벨 1 --- */
+    case 'l1-mode':
+      STATE.l1mode = btn.dataset.mode; STATE.qNo = 0; STATE.setStars = 0; STATE.finished = false;
+      if(STATE.l1mode === 'quiz') newQuestion(); else { STATE.q = null; render(true); }
+      break;
+    case 'pick-money':
+      STATE.picked = Number(btn.dataset.value); STATE.side = 'front'; render(true); speak(wonSay(STATE.picked)); break;
+    case 'flip':
+      STATE.side = STATE.side === 'front' ? 'back' : 'front'; render();
+      speak(`${wonSay(STATE.picked)}, ${STATE.side === 'front' ? '앞면' : '뒷면'}이에요.`); break;
+
+    /* --- 보기 고르기 (레벨 1·2·4·5 공통) --- */
+    case 'choose': {
+      const raw = btn.dataset.value;
+      if(STATE.levelId === 4 && q.step === 'total'){
+        if(Number(raw) === q.total){
+          resetTry(); q.step = 'pay'; render(true);
+          speak(`맞아요, ${wonSay(q.total)}이에요. 이제 돈을 내 볼까요?`);
+        } else wrongAnswer(raw);
+        break;
+      }
+      if(raw === String(q.answer)) success(q.successMsg);
+      else wrongAnswer(raw);
+      break;
+    }
+
+    /* --- 지갑 (레벨 3·4·6) --- */
+    case 'wallet-add': {
+      const v = Number(btn.dataset.value);
+      if(STATE.wallet.length >= 20){ toast('너무 많이 담았어요. 조금 빼 볼까요?'); break; }
+      STATE.wallet.push(v); STATE.wallet.sort((a, b) => b - a); walletChanged(v); break;
+    }
+    case 'wallet-remove': STATE.wallet.splice(Number(btn.dataset.index), 1); walletChanged(null); break;
+    case 'wallet-clear': STATE.wallet = []; STATE.helpMsg = ''; render(); break;
+    case 'wallet-help': walletHelp(); break;
+
+    /* --- 레벨 4 --- */
+    case 'l4-shop':
+      q.shop = SHOPS.find(s => s.id === btn.dataset.id); q.step = 'menu'; resetTry(); render(true);
+      speak(`${iyeyo(q.shop.name)}. 먹고 싶은 것을 골라 보세요. 세 개까지 고를 수 있어요.`); break;
+    case 'l4-add': {
+      if(q.cart.length >= 3){ toast('세 개까지 고를 수 있어요'); speak('세 개까지 고를 수 있어요.'); break; }
+      const it = shopItems(q.shop)[Number(btn.dataset.index)];
+      q.cart.push(it); render(); speak(`${it.n}, ${wonSay(it.p)}.`); break;
+    }
+    case 'l4-remove': q.cart.splice(Number(btn.dataset.index), 1); render(); break;
+    case 'l4-done':
+      q.total = sum(q.cart.map(i => i.p));
+      if(q.cart.length === 1){ q.step = 'pay'; resetTry(); render(true); speak(`${q.cart[0].n}, ${wonSay(q.total)}이에요. 돈을 내 볼까요?`); break; }
+      q.choices = makeChoices(q.total, niceUnit(q.total)); q.step = 'total'; resetTry(); render(true);
+      speak('고른 것의 값을 모두 더하면 얼마일까요?'); break;
+    case 'l4-finish': success('거스름돈까지 잘 받았어요!'); break;
+
+    /* --- 레벨 6 키오스크 --- */
+    case 'k-help':
+      STATE.hint = Math.min(3, STATE.hint + 1); render(); speak(K_STEP_SAY[q.step]); break;
+    case 'k-start': q.step = 'where'; STATE.hint = 0; render(); speak('어디에서 드시나요? 먹고 가기와 가져가기 중에서 골라요.'); break;
+    case 'k-where': q.where = btn.dataset.where; q.step = 'menu'; STATE.hint = 0; render(); speak(`${eul(q.where)} 골랐어요. 이제 메뉴를 골라요.`); break;
+    case 'k-cat': q.cat = btn.dataset.cat; render(); speak(q.cat); break;
+    case 'k-add': case 'k-inc': {
+      const n = btn.dataset.name; q.cart[n] = (q.cart[n] || 0) + 1; render();
+      speak(act === 'k-add' ? `${eul(n)} 담았어요.` : `${n} ${korNum(q.cart[n])} 개.`); break;
+    }
+    case 'k-dec': { const n = btn.dataset.name; q.cart[n] = Math.max(0, (q.cart[n] || 0) - 1); if(!q.cart[n]) delete q.cart[n]; render(); break; }
+    case 'k-order': q.step = 'confirm'; STATE.helpMsg = ''; render(true); speak(K_STEP_SAY.confirm); break;
+    case 'k-back': q.step = 'menu'; STATE.helpMsg = ''; render(true); break;
+    case 'k-pay':
+      if(!cartMatches(q)){
+        STATE.hint = Math.max(STATE.hint, 1);
+        STATE.helpMsg = `주문 카드와 달라요. 주문 카드: ${q.mission.map(m => m.n + ' ' + m.qty + '개').join(', ')}`;
+        render(); speak('주문 카드와 달라요. 메뉴 고치기를 눌러서 다시 골라 볼까요?'); break;
+      }
+      q.total = kTotal(q); q.step = 'method'; STATE.hint = 0; STATE.helpMsg = ''; render(true); speak(K_STEP_SAY.method); break;
+    case 'k-method':
+      if(btn.dataset.method === 'card'){ q.step = 'card'; render(); speak('카드를 투입구에 꽂아 주세요.'); }
+      else { q.step = 'cash'; resetTry(); render(true); speak(`${wonSay(q.total)}이에요. 돈을 넣어 주세요.`); }
+      break;
+    case 'k-insert': {
+      q.step = 'paying'; q.payMethod = 'card'; render(); speak('결제하고 있어요. 카드를 빼지 마세요.');
+      const same = q;
+      setTimeout(() => { if(STATE.screen === 'level' && STATE.q === same && same.step === 'paying'){ same.step = 'receipt'; STATE.hint = 0; render(); speak(receiptSay(same)); } }, 1800);
+      break;
+    }
+    case 'k-complete': success('혼자서 주문을 해냈어요!'); break;
   }
 }
 
 /* ============================================================
-   [F] 시작
+   [I] 시작
    ============================================================ */
 loadSaved();
 render();
